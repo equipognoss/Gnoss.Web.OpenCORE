@@ -57,6 +57,8 @@ Variables
 @* Contenido Central *@
 <div class="formulario-edicion background-blanco">       
 	@* Panel de idiomas *@	
+	@if (Html.ObtenerEdicionMultiIidoma())
+	{
 	<ul class="nav nav-tabs @( (cabecera.Languajes.Count > 1) ? "" : "d-none")" id="tabIdiomasPaginas" role="tablist">
 		@* Títulos de Tabs con los diferentes idiomas a visualizar de categorías. De momento ignoro el dropdown *@
 		@foreach (KeyValuePair<string, string> idioma in cabecera.Languajes){
@@ -111,6 +113,21 @@ Variables
 			</li>
 		}
 	</ul>
+	}
+	else
+	{
+		@* Comunidad sin multiIdioma: mostrar únicamente la pestaña del idioma por defecto *@
+		string defaultLanguageText = Html.GetText("IDIOMAS", Model.ListaIdiomas[Model.IdiomaPorDefecto]);
+		<ul class="nav nav-tabs" id="tabIdiomasPaginas" role="tablist">
+			<li class="nav-item" role="presentation">
+				<a class="tabIdiomaItem nav-link active"
+				id="@("ver_paginas_" + Model.IdiomaPorDefecto)" data-toggle="tab" href="#@("litVer" + Model.IdiomaPorDefecto)"
+				data-language="@Model.IdiomaPorDefecto"
+				role="tab"
+				aria-selected="true">@Html.GetText("COMADMINCATEGORIAS", "VEREN_IDIOMA", defaultLanguageText)</a>
+			</li>
+		</ul>
+	}
 
 	@* Contenedor global de páginas *@
 	<div class="tab-content">	

@@ -3548,8 +3548,14 @@ namespace Es.Riam.Gnoss.Web.MVC.Controllers
 
             ControladorDocumentacion.EstablecePrivacidadRecursoEnMetaBuscador(doc, IdentidadActual, true);
             ControladorDocumentacion controDoc = new ControladorDocumentacion(mLoggingService, mEntityContext, mConfigService, mRedisCacheWrapper, mGnossCache, mEntityContextBASE, mVirtuosoAD, mHttpContextAccessor, mServicesUtilVirtuosoAndReplication, mLoggerFactory.CreateLogger<ControladorDocumentacion>(), mLoggerFactory);
-            Guid docID = Documento.VersionOriginalID != Documento.Clave ? Documento.VersionOriginalID : Documento.Clave;
+            Guid docID = Documento.VersionOriginalID;
             controDoc.ActualizarNumRecCatTesDeTesauro(true, Guid.Empty, organizacionID, proyectoID, docID, mAvailableServices, true);
+
+            if (docID != Documento.Clave)
+            {
+                //El autocompletado del recurso se genera con el ID de su versión actual, no con el de la versión original
+                ControladorDocumentacion.EliminarRecursoModeloBaseSimple(Documento.Clave, proyectoID, (short)Documento.TipoDocumentacion, mAvailableServices);
+            }
 
             ControladorDocumentacion.BorrarCacheControlFichaRecursos(Documento.Clave);
 

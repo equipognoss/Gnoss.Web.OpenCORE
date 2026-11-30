@@ -1,4 +1,4 @@
-@model ConfiguracionOCModel
+Ôªø@model ConfiguracionOCModel
 @{
     bool categorization = Model.XmlFile.ConfiguracionGeneral.CategorizacionTesauroGnossObligatoria;
     object multiidioma = Model.XmlFile.ConfiguracionGeneral.MultiIdioma;
@@ -29,7 +29,7 @@
                     <div class="component-header-left">
                         <div class="component-name-wrap component-w-40">
                             <span class="material-icons">settings</span>
-                            <span class="language-component component-name searchableName">ConfiguraciÛn general</span>
+                            <span class="language-component component-name searchableName">Configuraci√≥n general</span>
                         </div>
                     </div>
                     <div class="component-header-right">
@@ -42,7 +42,7 @@
             <div class="form-group">
                 <label for="namespace">Namespace</label>
                 <input type="text" class="form-control" name="namespace" value="@namespaceXML" />
-                <small class="form-text text-muted">Especifica el namespace que representar· la URL de la ontologÌa a la hora de pintar el RDF de los recursos creados seg˙n la plantilla.</small>
+                <small class="form-text text-muted">Especifica el namespace que representar√° la URL de la ontolog√≠a a la hora de pintar el RDF de los recursos creados seg√∫n la plantilla.</small>
             </div>
             <div class="form-group">
                 <label for="titulo">Titulo</label>
@@ -57,7 +57,7 @@
                 </select>
             </div>
             <div class="form-group">
-                <label for="descripcion">DescripciÛn</label>
+                <label for="descripcion">Descripci√≥n</label>
                 <select name="descripcion" onchange="operativaConfiguracionOC.checkDescripcion()" class="js-select2" data-select-search="true">
                     <option value="" @(iguales ? "selected" : "")></option>
                     @foreach (FunctionalProperty fp in Model.OwlFile.FunctionalProperty)
@@ -69,10 +69,10 @@
                     }
                 </select>
             </div>
-            <p>CategorizaciÛn obligatoria</p>
+            <p>Categorizaci√≥n obligatoria</p>
             <div class="form-check form-check-inline">
                 <input class="form-check-input" name="categorizacion" type="radio" @(categorization ? "checked" : "")>
-                <label class="form-check-label" for="categorizacion">SÌ</label>
+                <label class="form-check-label" for="categorizacion">S√≠</label>
             </div>
             <div class="form-check form-check-inline">
                 <input class="form-check-input" name="categorizacion" type="radio" @(!categorization ? "checked" : "")>
@@ -91,7 +91,7 @@
             <p>Multidioma</p>
             <div class="form-check form-check-inline custom-checkbox">
                 <input class="form-check-input turnMultidiomaOn" name="multidioma" type="radio" @(multiidioma != null ? "checked" : "")>
-                <label class="form-check-label" for="multidioma">SÌ</label>
+                <label class="form-check-label" for="multidioma">S√≠</label>
             </div>
             <div class="form-check form-check-inline">
                 <input class="form-check-input turnMultidiomaOff" name="multidioma" type="radio" @(multiidioma == null ? "checked" : "")>
@@ -99,27 +99,27 @@
             </div>
 
             <div class="form-group">
-                <label for="servicioCreacion">URL servicio de creaciÛn de recursos</label>
+                <label for="servicioCreacion">URL servicio de creaci√≥n de recursos</label>
                 <input type="text" class="form-control" name="servicioCreacion" value="@serviciocreacion" />
-                <small class="form-text text-muted">URL del servicio externo al que se llamar· cuando se estÈ creando o editando un recurso.</small>
+                <small class="form-text text-muted">URL del servicio externo al que se llamar√° cuando se est√© creando o editando un recurso.</small>
             </div>
 
             <div class="form-group">
-                <label for="servicioComplementarioCreacion">URL servicio complementario de creaciÛn de recursos</label>
+                <label for="servicioComplementarioCreacion">URL servicio complementario de creaci√≥n de recursos</label>
                 <input type="text" class="form-control" name="servicioComplementarioCreacion" value="@serviciocreacioncomplementario" />
-                <small class="form-text text-muted">URL del servicio externo al que se llamar· tras crear o editar un recurso.</small>
+                <small class="form-text text-muted">URL del servicio externo al que se llamar√° tras crear o editar un recurso.</small>
             </div>
 
             <div class="form-group">
-                <label for="servicioComplementarioCreacionSincrono">URL servicio sÌncrono complementario de creaciÛn de recursos</label>
+                <label for="servicioComplementarioCreacionSincrono">URL servicio s√≠ncrono complementario de creaci√≥n de recursos</label>
                 <input type="text" class="form-control" name="servicioComplementarioCreacionSincrono" value="@serviciocreacioncomplementariosicrono" />
-                <small class="form-text text-muted">URL del servicio externo al que se llamar· tras crear o editar un recurso esperando su respuesta.</small>
+                <small class="form-text text-muted">URL del servicio externo al que se llamar√° tras crear o editar un recurso esperando su respuesta.</small>
             </div>
 
             <div class="form-group">
-                <label for="servicioEliminacion">URL servicio de eliminaciÛn de recursos</label>
+                <label for="servicioEliminacion">URL servicio de eliminaci√≥n de recursos</label>
                 <input type="text" class="form-control" name="servicioEliminacion" value="@servicioeliminacion" />
-                <small class="form-text text-muted">URL del servicio externo de eliminaciÛn de recursos.</small>
+                <small class="form-text text-muted">URL del servicio externo de eliminaci√≥n de recursos.</small>
             </div>
         </div>
     </div>

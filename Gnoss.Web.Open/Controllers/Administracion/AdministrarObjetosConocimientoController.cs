@@ -1,4 +1,4 @@
-using Es.Riam.AbstractsOpen;
+Ôªøusing Es.Riam.AbstractsOpen;
 using Es.Riam.Gnoss.AD.Documentacion;
 using Es.Riam.Gnoss.AD.EncapsuladoDatos;
 using Es.Riam.Gnoss.AD.EntityModel;
@@ -117,12 +117,12 @@ namespace Es.Riam.Gnoss.Web.MVC.Controllers.Administracion
         private ComAdminSemanticElemModel mSecondaryEntityModel;
 
         /// <summary>
-        /// Modelo utilizado para descargar las clases generadas autom·ticamente 
+        /// Modelo utilizado para descargar las clases generadas autom√°ticamente 
         /// </summary>
         private AdministrarPlantillasOntologicasViewModel mDescargaClasesModel = null;
 
 		/// <summary>
-		/// DataWrapper del proyecto con la configuraciÛn sem·ntica.
+		/// DataWrapper del proyecto con la configuraci√≥n sem√°ntica.
 		/// </summary>
 		private DataWrapperProyecto mProyectoConfigSemDataWrapperProyecto;
 
@@ -147,7 +147,7 @@ namespace Es.Riam.Gnoss.Web.MVC.Controllers.Administracion
         private List<string> mGrafosSimplesAutocompletarConfig;
 
         /// <summary>
-        /// Diccionario con las propiedades que puede tener la ontologÌa
+        /// Diccionario con las propiedades que puede tener la ontolog√≠a
         /// </summary>
         private Dictionary<string, string> mPropiedadesOntologia;
 
@@ -157,17 +157,17 @@ namespace Es.Riam.Gnoss.Web.MVC.Controllers.Administracion
         private Dictionary<Guid, bool> mListaDocumentosConRecursos;
 
         /// <summary>
-        /// Controlador de ediciÛn del SEMCMS.
+        /// Controlador de edici√≥n del SEMCMS.
         /// </summary>
         private SemCmsController mSemController;
 
         /// <summary>
-        /// La ontologÌa cuyos elementos se est·n editando
+        /// La ontolog√≠a cuyos elementos se est√°n editando
         /// </summary>
         private Ontologia mOntologiaEntidadSecundaria;
 
         /// <summary>
-        /// Tipo de acceso a esta p·gina a los usuarios con diferentes permisos
+        /// Tipo de acceso a esta p√°gina a los usuarios con diferentes permisos
         /// </summary>
         private TipoAccesoObjetosConocimiento mAcceso;
 
@@ -206,11 +206,11 @@ namespace Es.Riam.Gnoss.Web.MVC.Controllers.Administracion
                 return Redirect(mControladorBase.UrlsSemanticas.ObtenerURLComunidad(UtilIdiomas, BaseURLIdioma, ProyectoSeleccionado.NombreCorto));
             }            
 
-            // AÒadir clase para el body del Layout
+            // A√±adir clase para el body del Layout
             ViewBag.BodyClassPestanya = "grafo-de-conocimiento edicion edicionObjetos no-max-width-container";
             ViewBag.ActiveSection = AdministracionSeccionesDevTools.SeccionesDevTools.GrafoConocimiento;
             ViewBag.ActiveSubSection = AdministracionSeccionesDevTools.SubSeccionesDevTools.GrafoConocimiento_ObjetosConocimiento_Ontologias;
-            // Establecer el tÌtulo para el header de DevTools                       
+            // Establecer el t√≠tulo para el header de DevTools                       
             ViewBag.HeaderParentTitle = UtilIdiomas.GetText("DEVTOOLS", "GRAFODECONOCIMIENTO");
             ViewBag.HeaderTitle = UtilIdiomas.GetText("DEVTOOLS", "OBJETOSDECONOCIMIENTO/ONTOLOGIAS");
                        
@@ -233,7 +233,7 @@ namespace Es.Riam.Gnoss.Web.MVC.Controllers.Administracion
 		[AdministrationPermissions(Contents = new[] { PermisoContenidos.GestionarOC, PermisoContenidos.AnyadirValorEntidadSecundaria })]
 		public ActionResult CrearLoadModal()
         {
-            // CreaciÛn objeto de conocimiento "vacÌo" para el mostrado del modal 
+            // Creaci√≥n objeto de conocimiento "vac√≠o" para el mostrado del modal 
             ObjetoConocimientoModel objetoConocimiento = new ObjetoConocimientoModel();
 			CargarPermisosAdministrarOC();
 
@@ -241,9 +241,9 @@ namespace Es.Riam.Gnoss.Web.MVC.Controllers.Administracion
         }
 
         /// <summary>
-        /// Crea la ontologÌa a partir de los ficheros proporcionados
+        /// Crea la ontolog√≠a a partir de los ficheros proporcionados
         /// </summary>
-        /// <param name="Ontologia">OntologÌa a crear</param>
+        /// <param name="Ontologia">Ontolog√≠a a crear</param>
         /// <returns></returns>
         [HttpPost]        
 		[AdministrationPermissions(Contents = new[] { PermisoContenidos.AnyadirValorEntidadSecundaria, PermisoContenidos.GestionarOC })]
@@ -258,8 +258,8 @@ namespace Es.Riam.Gnoss.Web.MVC.Controllers.Administracion
             }
             catch (Exception ex)
             {
-                GuardarLogError(ex, "Se ha comprobado que tiene la integraciÛn continua configurada y no puede acceder al API de IntegraciÛn Continua.");
-                return GnossResultERROR("Contacte con el administrador del Proyecto, no es posible atender la peticiÛn.");
+                GuardarLogError(ex, "Se ha comprobado que tiene la integraci√≥n continua configurada y no puede acceder al API de Integraci√≥n Continua.");
+                return GnossResultERROR("Contacte con el administrador del Proyecto, no es posible atender la petici√≥n.");
             }
 
 			CargarPermisosAdministrarOC();
@@ -362,7 +362,7 @@ namespace Es.Riam.Gnoss.Web.MVC.Controllers.Administracion
                         //Agrego la comunidad a la que pertenece el documento:
                         doc.FilaDocumento.ProyectoID = mControladorBase.UsuarioActual.ProyectoID;
 
-                        //Pongo la ultima versiÛn del documento a false para que no aparezca en las listas:
+                        //Pongo la ultima versi√≥n del documento a false para que no aparezca en las listas:
                         doc.FilaDocumento.UltimaVersion = false;
 
                         GestorDocumental.GestorIdentidades = IdentidadActual.GestorIdentidades;
@@ -402,7 +402,7 @@ namespace Es.Riam.Gnoss.Web.MVC.Controllers.Administracion
 
                                 if (!resultado.StatusCode.Equals(HttpStatusCode.OK))
                                 {
-                                    throw new ExcepcionWeb("Contacte con el administrador del Proyecto, no es posible atender la peticiÛn.");
+                                    throw new ExcepcionWeb("Contacte con el administrador del Proyecto, no es posible atender la petici√≥n.");
                                 }
                             }
 
@@ -472,7 +472,7 @@ namespace Es.Riam.Gnoss.Web.MVC.Controllers.Administracion
                 }
             }
 
-            return Content("Par·metros de descarga incorrectos");
+            return Content("Par√°metros de descarga incorrectos");
         }
 
         /// <summary>
@@ -494,8 +494,8 @@ namespace Es.Riam.Gnoss.Web.MVC.Controllers.Administracion
             }
             catch (Exception ex)
             {
-                GuardarLogError(ex, "Se ha comprobado que tiene la integraciÛn continua configurada y no puede acceder al API de IntegraciÛn Continua.");
-                return GnossResultERROR("Contacte con el administrador del Proyecto, no es posible atender la peticiÛn.");
+                GuardarLogError(ex, "Se ha comprobado que tiene la integraci√≥n continua configurada y no puede acceder al API de Integraci√≥n Continua.");
+                return GnossResultERROR("Contacte con el administrador del Proyecto, no es posible atender la petici√≥n.");
             }
 
             ControladorObjetosConocimiento contrObjetosConocim = new ControladorObjetosConocimiento(ProyectoSeleccionado, ParametroProyecto, mLoggingService, mEntityContext, mConfigService, mRedisCacheWrapper, mGnossCache, mVirtuosoAD, mServicesUtilVirtuosoAndReplication, mLoggerFactory.CreateLogger<ControladorObjetosConocimiento>(), mLoggerFactory);
@@ -523,7 +523,7 @@ namespace Es.Riam.Gnoss.Web.MVC.Controllers.Administracion
 
                         if (!resultado.StatusCode.Equals(HttpStatusCode.OK))
                         {
-                            throw new Exception("Contacte con el administrador del Proyecto, no es posible atender la peticiÛn.");
+                            throw new Exception("Contacte con el administrador del Proyecto, no es posible atender la petici√≥n.");
                         }
                     }
                     if (transaccionIniciada)
@@ -549,9 +549,9 @@ namespace Es.Riam.Gnoss.Web.MVC.Controllers.Administracion
         }
 
         /// <summary>
-        /// MÈtodo para eliminar un objeto de conocimiento. Se pasar· el guid y la ontologÌa para permitir el borrado correcto.
+        /// M√©todo para eliminar un objeto de conocimiento. Se pasar√° el guid y la ontolog√≠a para permitir el borrado correcto.
         /// </summary>
-        /// <param name="DocumentoId">Guid de la ontologÌa/oc del que se desea eliminar</param>
+        /// <param name="DocumentoId">Guid de la ontolog√≠a/oc del que se desea eliminar</param>
         /// <param name="Id">Id del objeto de conocimiento del que se desea proceder al borrado</param>
         /// <returns></returns>
         [HttpPost]
@@ -571,15 +571,15 @@ namespace Es.Riam.Gnoss.Web.MVC.Controllers.Administracion
                 }
                 catch (Exception ex)
                 {
-                    GuardarLogError(ex, "Se ha comprobado que tiene la integraciÛn continua configurada y no puede acceder al API de IntegraciÛn Continua.");
-                    return GnossResultERROR("Contacte con el administrador del Proyecto, no es posible atender la peticiÛn.");
+                    GuardarLogError(ex, "Se ha comprobado que tiene la integraci√≥n continua configurada y no puede acceder al API de Integraci√≥n Continua.");
+                    return GnossResultERROR("Contacte con el administrador del Proyecto, no es posible atender la petici√≥n.");
                 }
 
                 ControladorObjetosConocimiento contrObjetosConocim = new ControladorObjetosConocimiento(ProyectoSeleccionado, ParametroProyecto, mLoggingService, mEntityContext, mConfigService, mRedisCacheWrapper, mGnossCache, mVirtuosoAD, mServicesUtilVirtuosoAndReplication, mLoggerFactory.CreateLogger<ControladorObjetosConocimiento>(), mLoggerFactory);
                 string nombreOntologia = $"{Id}.owl";
                 bool esPrincipal = false;
                 
-                mLoggingService.AgregarEntrada($"EliminarObjetoConocimiento - Entrando a cargar el objeto de conocimiento -> Nombre ontologÌa: {nombreOntologia}");
+                mLoggingService.AgregarEntrada($"EliminarObjetoConocimiento - Entrando a cargar el objeto de conocimiento -> Nombre ontolog√≠a: {nombreOntologia}");
                 ObjetoConocimientoModel objetoConocimiento = contrObjetosConocim.CargarObjetoConocimiento(nombreOntologia);
                 
                 if (objetoConocimiento != null)
@@ -602,13 +602,13 @@ namespace Es.Riam.Gnoss.Web.MVC.Controllers.Administracion
 
                     if (!resultado.StatusCode.Equals(HttpStatusCode.OK))
                     {
-                        throw new Exception("Contacte con el administrador del Proyecto, no es posible atender la peticiÛn.");
+                        throw new Exception("Contacte con el administrador del Proyecto, no es posible atender la petici√≥n.");
                     }
 
                     resultado = InformarCambioAdministracion("ObjetosConocimiento", JsonSerializer.Serialize(objetoConocimiento, new JsonSerializerOptions { WriteIndented = true }));
                     if (!resultado.StatusCode.Equals(HttpStatusCode.OK))
                     {
-                        throw new Exception("Contacte con el administrador del Proyecto, no es posible atender la peticiÛn.");
+                        throw new Exception("Contacte con el administrador del Proyecto, no es posible atender la petici√≥n.");
                     }
                 }
 
@@ -777,7 +777,7 @@ namespace Es.Riam.Gnoss.Web.MVC.Controllers.Administracion
                     }
                     catch (Exception ex)
                     {
-                        mLoggingService.GuardarLogError(ex, $"error en la ontologÌa {ontologiaPrimaria.OntologyName}", mLogger);
+                        mLoggingService.GuardarLogError(ex, $"error en la ontolog√≠a {ontologiaPrimaria.OntologyName}", mLogger);
                         throw new Exception(ex.Message);
                     }
                 }
@@ -899,10 +899,10 @@ namespace Es.Riam.Gnoss.Web.MVC.Controllers.Administracion
         }
 
 		/// <summary>
-		/// Devuelve la vista con las propiedades correspondientes de los elementos de la ontologÌa a la cual estamos aÒadiendo uno nuevo
+		/// Devuelve la vista con las propiedades correspondientes de los elementos de la ontolog√≠a a la cual estamos a√±adiendo uno nuevo
 		/// </summary>
 		/// <param name="Grafo">Grafo del elemento a cargar</param>
-		/// <returns>Vista con las propiedades del tipo de la entidad secundaria vacÌas</returns>
+		/// <returns>Vista con las propiedades del tipo de la entidad secundaria vac√≠as</returns>
 		[AdministrationPermissions(Contents = new[] { PermisoContenidos.AnyadirValorEntidadSecundaria, PermisoContenidos.ModificarValorEntidadSecundaria, PermisoContenidos.GestionarOC })]
         [TypeFilter(typeof(LimitarPeticionesAdministracion), Arguments = new object[] { 30, 120, 15 })]
         public ActionResult NuevoElementoEntidadSecundaria(string Grafo)
@@ -941,7 +941,7 @@ namespace Es.Riam.Gnoss.Web.MVC.Controllers.Administracion
         }
 
 		/// <summary>
-		/// Aplica los cambios sobre el elemento aÒadido o modificado
+		/// Aplica los cambios sobre el elemento a√±adido o modificado
 		/// </summary>
 		/// <param name="SujetoEntidad">Sujeto de la entidad a modificar</param>
 		/// <param name="Grafo">Grafo al que pertenece la entidad</param>
@@ -954,7 +954,7 @@ namespace Es.Riam.Gnoss.Web.MVC.Controllers.Administracion
         {
 			CargarPermisosAdministrarOC();
 			GuardarLogAuditoria();
-            string tildes = "[·ÈÌÛ˙ˆ¸¡…Õ”⁄÷‹]";
+            string tildes = "[√°√©√≠√≥√∫√∂√º√Å√â√ç√ì√ö√ñ√ú]";
             if (!string.IsNullOrEmpty(SujetoEntidad))
             {
                 bool tieneTildes = Regex.IsMatch(SujetoEntidad, tildes);
@@ -1031,12 +1031,12 @@ namespace Es.Riam.Gnoss.Web.MVC.Controllers.Administracion
 
 		#endregion
 
-		#region MÈtodos privados
+		#region M√©todos privados
 
 		/// <summary>
-		/// Guarda una instancia secundarÌa.
+		/// Guarda una instancia secundar√≠a.
 		/// </summary>
-		/// <returns>AcciÛn resultado</returns>
+		/// <returns>Acci√≥n resultado</returns>
 		[AdministrationPermissions(Contents = new[] { PermisoContenidos.AnyadirValorEntidadSecundaria, PermisoContenidos.ModificarValorEntidadSecundaria, PermisoContenidos.GestionarOC })]
 		private ActionResult GuardarIntanciaOntologiaSecundaria(string pSujeto, string pGrafo, bool pElementoNuevo, string pRdf)
         {
@@ -1046,7 +1046,7 @@ namespace Es.Riam.Gnoss.Web.MVC.Controllers.Administracion
 
             if (string.IsNullOrEmpty(pSujeto))
             {
-                return GnossResultERROR("El Sujeto no puede estar vacÌo.");
+                return GnossResultERROR("El Sujeto no puede estar vac√≠o.");
             }
 
             if (pElementoNuevo)
@@ -1182,7 +1182,7 @@ namespace Es.Riam.Gnoss.Web.MVC.Controllers.Administracion
                         }
                     }
 
-                    if (!Ontologia.Principal && Ontologia.EditXML && !Ontologia.NoUseXML) //Se ha pulsado el botÛn para interacturar con el archivo de configuraciÛn.
+                    if (!Ontologia.Principal && Ontologia.EditXML && !Ontologia.NoUseXML) //Se ha pulsado el bot√≥n para interacturar con el archivo de configuraci√≥n.
                     {
                         ProyectoConfigExtraSem filaConfigSem = new ProyectoConfigExtraSem();
                         filaConfigSem.ProyectoID = ProyectoSeleccionado.Clave;
@@ -1239,7 +1239,7 @@ namespace Es.Riam.Gnoss.Web.MVC.Controllers.Administracion
                                 }
                             }
 
-                            //quitamos las propiedades de la OntologÌa que ya no est·n configuradas
+                            //quitamos las propiedades de la Ontolog√≠a que ya no est√°n configuradas
                             //mPropiedadesOntologia contiene las configuradas en el Xml y dicPropsOnto son las obtenidas en BD
                             if (!mPropiedadesOntologia.ContainsKey(PropiedadesOntologia.urlservicio.ToString()) && dicPropsOnto.ContainsKey(PropiedadesOntologia.urlservicio.ToString()))
                             {
@@ -1316,7 +1316,7 @@ namespace Es.Riam.Gnoss.Web.MVC.Controllers.Administracion
                             HttpResponseMessage resultado = AdministrarIntegracionContinua(Ontologia, documentoID);
                             if (!resultado.StatusCode.Equals(HttpStatusCode.OK))
                             {
-                                throw new ExcepcionWeb("Contacte con el administrador del Proyecto, no es posible atender la peticiÛn.");
+                                throw new ExcepcionWeb("Contacte con el administrador del Proyecto, no es posible atender la petici√≥n.");
                             }
                         }
 
@@ -1435,7 +1435,7 @@ namespace Es.Riam.Gnoss.Web.MVC.Controllers.Administracion
         /// <summary>
         /// Agrega el archivo de plantilla y el de su estilo a Gnoss.
         /// </summary>
-        /// <returns>El nombre del archivo ontolÛgico reemplazador</returns>
+        /// <returns>El nombre del archivo ontol√≥gico reemplazador</returns>
         protected string GuardarArchivos(EditOntologyViewModel Ontologia, Guid DocumentoID, ref bool AgregadoCSS, ref bool AgregadoIMG, ref bool AgregadoJS, ref string Error)
         {
             Stopwatch sw = null;
@@ -1559,7 +1559,7 @@ namespace Es.Riam.Gnoss.Web.MVC.Controllers.Administracion
                     }
                     else
                     {
-                        //Si no hemos reemplazo el archivo ontolÛgico, devolvemos el enlace que ya poseia el doc:
+                        //Si no hemos reemplazo el archivo ontol√≥gico, devolvemos el enlace que ya poseia el doc:
                         nombreOntologia = GestorDocumental.ListaDocumentos[DocumentoID].Enlace;
                     }
 
@@ -1572,7 +1572,7 @@ namespace Es.Riam.Gnoss.Web.MVC.Controllers.Administracion
                     gestorOWL.UrlOntologia = urlOntologia;
                     gestorOWL.NamespaceOntologia = GestionOWL.NAMESPACE_ONTO_GNOSS;
 
-                    //Obtengo la ontologÌa:
+                    //Obtengo la ontolog√≠a:
                     byte[] arrayOntologia = null;
 
                     if (archivoInfo1 != null)
@@ -1584,7 +1584,7 @@ namespace Es.Riam.Gnoss.Web.MVC.Controllers.Administracion
                         arrayOntologia = ControladorDocumentacion.ObtenerOntologia(DocumentoID, ProyectoSeleccionado.Clave);
                     }
 
-                    //Leo la ontologÌa:
+                    //Leo la ontolog√≠a:
                     Ontologia ontologia = new Ontologia(arrayOntologia, true);
                     ontologia.LeerOntologia();
                     ontologia.IdiomaUsuario = IdiomaUsuario;
@@ -1716,7 +1716,7 @@ namespace Es.Riam.Gnoss.Web.MVC.Controllers.Administracion
                         if (archivoInfo1 != null)
                         {
                             sw = LoggingService.IniciarRelojTelemetria();
-                            //Adem·s lo guardamos en la Web:
+                            //Adem√°s lo guardamos en la Web:
                             CallFileService fileService = new CallFileService(mConfigService, mLoggingService);
                             fileService.GuardarOntologia(buffer1, DocumentoID);
 
@@ -1814,7 +1814,7 @@ namespace Es.Riam.Gnoss.Web.MVC.Controllers.Administracion
                                 }
                                 else
                                 {
-                                    //Si no hemos reemplazo el archivo ontolÛgico, devolvemos el enlace que ya poseia el doc:
+                                    //Si no hemos reemplazo el archivo ontol√≥gico, devolvemos el enlace que ya poseia el doc:
                                     nuevoEnlace = GestorDocumental.ListaDocumentos[DocumentoID].Enlace;
                                 }
                                 return nuevoEnlace;
@@ -1835,7 +1835,7 @@ namespace Es.Riam.Gnoss.Web.MVC.Controllers.Administracion
                 }
                 else if ((extensionArchivo1 == null || extensionArchivo1.ToLower() == ".owl") && (extensionArchivo2 == null || extensionArchivo2.ToLower() == ".css") && (extensionArchivo3 == null || extensionArchivo3.ToLower() == ".xml") && (extensionArchivo5 == null || extensionArchivo5.ToLower() == ".js"))
                 {
-                    //Lo que ha fallado es la comprobaciÛn del buen formato del OWL
+                    //Lo que ha fallado es la comprobaci√≥n del buen formato del OWL
                     Error = UtilIdiomas.GetText("PERFILBASESUBIR", "ERRORSUBIRDOCFORMATOARCHIVOOWL", NombreProyectoEcosistema);
                 }
                 else
@@ -1845,23 +1845,23 @@ namespace Es.Riam.Gnoss.Web.MVC.Controllers.Administracion
             }
             catch (ExcepcionGeneral ex)
             {
-                //La ontologÌa est· mal construida 
+                //La ontolog√≠a est√° mal construida 
                 Error = ex.Message;
                 throw;
             }
             catch (Exception)
             {
                 //Se han producido errores al guardar el documento en el servidor
-                Error = "Se produjo un error al subir el documento, intÈntelo de nuevo m·s tarde.";
+                Error = "Se produjo un error al subir el documento, int√©ntelo de nuevo m√°s tarde.";
                 throw;
             }
             return null;
         }
 
         /// <summary>
-        /// Obtenemos dada una lista de documentos si la entidad pasada por par·metro es secundaria o no
+        /// Obtenemos dada una lista de documentos si la entidad pasada por par√°metro es secundaria o no
         /// </summary>
-        /// <param name="pDocumentos">Lista de documentos entre los que est· la entidad buscada</param>
+        /// <param name="pDocumentos">Lista de documentos entre los que est√° la entidad buscada</param>
         /// <param name="pEntidad">Entidad a buscar</param>
         /// <returns>Si la entidad pasada por parametro es principal o no</returns>
         private bool EsEntidadSecundaria(List<AD.EntityModel.Models.Documentacion.Documento> pDocumentos, string pEntidad)
@@ -1870,7 +1870,7 @@ namespace Es.Riam.Gnoss.Web.MVC.Controllers.Administracion
         }
 
         /// <summary>
-        /// Descarga el archivo de la ontologÌa indicado
+        /// Descarga el archivo de la ontolog√≠a indicado
         /// </summary>
         /// <param name="pOntologiaID"></param>
         /// <param name="pVersion"></param>
@@ -1914,7 +1914,7 @@ namespace Es.Riam.Gnoss.Web.MVC.Controllers.Administracion
 
                         if (!resultado.StatusCode.Equals(HttpStatusCode.OK))
                         {
-                            throw new Exception("Contacte con el administrador del Proyecto, no es posible atender la peticiÛn.");
+                            throw new Exception("Contacte con el administrador del Proyecto, no es posible atender la petici√≥n.");
                         }
                     }
 
@@ -1948,9 +1948,9 @@ namespace Es.Riam.Gnoss.Web.MVC.Controllers.Administracion
 
         /*
         /// <summary>
-        /// AÒade permisos para editar la ontologÌa recien creada al administrador
+        /// A√±ade permisos para editar la ontolog√≠a recien creada al administrador
         /// </summary>
-        /// <param name="pDocumentoID">Identificador del documento de la ontologÌa</param>
+        /// <param name="pDocumentoID">Identificador del documento de la ontolog√≠a</param>
         private void AgregarPermisosAdministradorOntologia(Guid pDocumentoID)
         {
             ProyectoCN proyectoCN = new ProyectoCN(mEntityContext, mLoggingService, mConfigService, mServicesUtilVirtuosoAndReplication);
@@ -2032,10 +2032,10 @@ namespace Es.Riam.Gnoss.Web.MVC.Controllers.Administracion
             string versionApiWrapperJava = "0.0.2";
 
             clase.AppendLine("<project xmlns=\"http://maven.apache.org/POM/4.0.0\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\" xsi:schemaLocation=\"http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd\">");
-            clase.AppendLine($"\t<modelVersion>4.0.0</modelVersion>  <!-- Por defecto mantener asÌ -->");
+            clase.AppendLine($"\t<modelVersion>4.0.0</modelVersion>  <!-- Por defecto mantener as√≠ -->");
             clase.AppendLine($"\t<groupId>com.arquitecturaJavaGnoss</groupId>  <!-- Introducir grupo al que pertenece el proyecto maven. Lo has indicado al crear el proyecto -->");
             clase.AppendLine($"\t<artifactId>Clases{pNombreCortoProyecto}</artifactId>  <!-- Introducir nombre que le has dado al proyecto. Lo has indicado al crear el proyecto -->");
-            clase.AppendLine($"\t<version>1</version>  <!-- VersiÛn inicial -->");
+            clase.AppendLine($"\t<version>1</version>  <!-- Versi√≥n inicial -->");
             clase.AppendLine();
             clase.AppendLine($"\t<properties>");
             clase.AppendLine();
@@ -2114,7 +2114,7 @@ namespace Es.Riam.Gnoss.Web.MVC.Controllers.Administracion
         }
 
         /// <summary>
-        /// Comprueba la correciÛn del XML de configuraciÛn.
+        /// Comprueba la correci√≥n del XML de configuraci√≥n.
         /// </summary>
         /// <param name="pArray">Array del XML</param>
         /// <returns>TRUE si todo va bien, FALSE si no</returns>
@@ -2236,9 +2236,9 @@ namespace Es.Riam.Gnoss.Web.MVC.Controllers.Administracion
         }
 
         /// <summary>
-        /// AÒade a la base de datos la faceta entidad externa pasada por par·metro
+        /// A√±ade a la base de datos la faceta entidad externa pasada por par√°metro
         /// </summary>
-        /// <param name="facetaEntidad">Faceta entidad externa a aÒadir a la web</param>
+        /// <param name="facetaEntidad">Faceta entidad externa a a√±adir a la web</param>
         private void AniadirFacetaEntidad(FacetaEntidadesExternas facetaEntidad)
         {
             if (!mEntityContext.FacetaEntidadesExternas.Any(facetaEntidadExterna => facetaEntidadExterna.OrganizacionID.Equals(facetaEntidad.OrganizacionID) && facetaEntidadExterna.ProyectoID.Equals(facetaEntidad.ProyectoID) && facetaEntidadExterna.EntidadID.Equals(facetaEntidad.EntidadID)) && !mEntityContext.FacetaEntidadesExternas.Local.Any(facetaEntidadExterna => facetaEntidadExterna.OrganizacionID.Equals(facetaEntidad.OrganizacionID) && facetaEntidadExterna.ProyectoID.Equals(facetaEntidad.ProyectoID) && facetaEntidadExterna.EntidadID.Equals(facetaEntidad.EntidadID)))
@@ -2395,7 +2395,7 @@ namespace Es.Riam.Gnoss.Web.MVC.Controllers.Administracion
         #region Propiedades
 
         /// <summary>
-        /// OntologÌa actual
+        /// Ontolog√≠a actual
         /// </summary>
         private Guid OntologiaID
         {
@@ -2411,7 +2411,7 @@ namespace Es.Riam.Gnoss.Web.MVC.Controllers.Administracion
         }
 
         /// <summary>
-        /// Espef entidad definida como etiqueta en el archivo de configuraciÛn de la ontologÌa
+        /// Espef entidad definida como etiqueta en el archivo de configuraci√≥n de la ontolog√≠a
         /// </summary>
         private XmlNode EspefEntidad
         {
@@ -2458,7 +2458,7 @@ namespace Es.Riam.Gnoss.Web.MVC.Controllers.Administracion
         }
 
         /// <summary>
-        /// Carga las instacias principales de una ontologÌa secundarÌa.
+        /// Carga las instacias principales de una ontolog√≠a secundar√≠a.
         /// </summary>
         private void CargarInstanciasOntologiaSecundaria(string pGrafo)
         {
@@ -2548,7 +2548,7 @@ namespace Es.Riam.Gnoss.Web.MVC.Controllers.Administracion
         }
 
         /// <summary>
-        /// Carga el formulario de ediciÛn para crear una instaciÛn de una ontologÌa secundaria.
+        /// Carga el formulario de edici√≥n para crear una instaci√≥n de una ontolog√≠a secundaria.
         /// </summary>
         private void CrearEditarIntanciaOntologiaSecundaria(string pGrafo, bool pCreandoInstancia, string pSujetoEntidad = "")
         {
@@ -2589,13 +2589,13 @@ namespace Es.Riam.Gnoss.Web.MVC.Controllers.Administracion
 
             DocumentacionCN docCN = new DocumentacionCN(mEntityContext, mLoggingService, mConfigService, mServicesUtilVirtuosoAndReplication, mLoggerFactory.CreateLogger<DocumentacionCN>(), mLoggerFactory);
             mSecondaryEntityModel.SecondaryEntities.SecondaryOntologyNameSelected = docCN.ObtenerTituloDocumentoPorID(ontologiaID);
-            // Propiedad que representa el tÌtulo de la ontologÌa                        
+            // Propiedad que representa el t√≠tulo de la ontolog√≠a                        
             mSecondaryEntityModel.SecondaryEntities.PropertyNameRepresentOntologyTitle = $"{ontologia.ConfiguracionPlantilla.PropiedadTitulo.Key} | {ontologia.ConfiguracionPlantilla.PropiedadTitulo.Value}";
             docCN.Dispose();
         }
 
         /// <summary>
-        /// Elimina una serie de instancias de la ontologÌa secundaria.
+        /// Elimina una serie de instancias de la ontolog√≠a secundaria.
         /// </summary>
         private void EliminarIntanciasOntologiaSecundaria(string pGrafo, string pSujeto)
         {
@@ -2625,7 +2625,7 @@ namespace Es.Riam.Gnoss.Web.MVC.Controllers.Administracion
                 idHasEntidadPrincipal = $"entidadsecun_{idHasEntidadPrincipal.ToLower()}";
             }
 
-            //Comprobamos en cada proyecto donde est· compartida la ontologÌa si se usa la entidad:
+            //Comprobamos en cada proyecto donde est√° compartida la ontolog√≠a si se usa la entidad:
             foreach (Guid proyID in docOnto.ListaProyectos)
             {
                 FacetadoDS facDS = facCN.ObtenerTripletasConObjeto(proyID.ToString(), pSujeto.ToLower());
@@ -2703,10 +2703,10 @@ namespace Es.Riam.Gnoss.Web.MVC.Controllers.Administracion
         }
 
         /// <summary>
-        /// Obtiene y lee una ontologÌa.
+        /// Obtiene y lee una ontolog√≠a.
         /// </summary>
-        /// <param name="pOntologiaID">ID de ontologÌa</param>
-        /// <returns>OntologÌa leida</returns>
+        /// <param name="pOntologiaID">ID de ontolog√≠a</param>
+        /// <returns>Ontolog√≠a leida</returns>
         private Ontologia ObtenerObjetoOntologia(Guid pOntologiaID)
         {
             Ontologia ontologia = null;
@@ -2719,14 +2719,14 @@ namespace Es.Riam.Gnoss.Web.MVC.Controllers.Administracion
             }
             catch (Exception ex)
             {
-                string mensajeError = $"Error al leer el XML de la ontologÌa con ID {pOntologiaID}";
+                string mensajeError = $"Error al leer el XML de la ontolog√≠a con ID {pOntologiaID}";
                 mLoggingService.GuardarLogError(ex, mensajeError, mLogger);
                 throw new ExcepcionWeb(mensajeError);
             }
 
             if (arrayOnto == null)
             {
-                string mensajeError = "No ha sido posible gererar el formulario porque el array de la ontologÌa es nulo";
+                string mensajeError = "No ha sido posible gererar el formulario porque el array de la ontolog√≠a es nulo";
                 throw new ExcepcionWeb(mensajeError);
             }
 
@@ -2740,7 +2740,7 @@ namespace Es.Riam.Gnoss.Web.MVC.Controllers.Administracion
             }
             catch (Exception ex)
             {
-                string mensajeError = $"La ontologÌa con ID {pOntologiaID} no es correcta";
+                string mensajeError = $"La ontolog√≠a con ID {pOntologiaID} no es correcta";
                 mLoggingService.GuardarLogError(ex,mensajeError, mLogger);
                 throw new ExcepcionWeb(mensajeError);
             }
@@ -2754,7 +2754,7 @@ namespace Es.Riam.Gnoss.Web.MVC.Controllers.Administracion
         }
 
         /// <summary>
-        /// Espef propiedad definida como etiqueta en el archivo de configuraciÛn de la ontologÌa
+        /// Espef propiedad definida como etiqueta en el archivo de configuraci√≥n de la ontolog√≠a
         /// </summary>
         private XmlNode EspefPropiedad
         {

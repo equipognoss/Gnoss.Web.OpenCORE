@@ -1,15 +1,15 @@
-@model StringProperty
+ï»¿@model StringProperty
 @{
-    // Modal id para generación de imágenes
+    // Modal id para generaciÃ³n de imÃ¡genes
     string modalId = Model.Uri.Replace("/", "").Replace(":", "").Replace("#", "").Replace(".", "");
     string idMiniatura = modalId + "miniatura";
     string idOpenSD = Model.Uri.Replace("/", "").Replace(":", "").Replace("#", "").Replace(".", "") + "opensd";
 }
 <div class="confimagen">
-    <p>¿Es la imagen principal del recurso?</p>
+    <p>Â¿Es la imagen principal del recurso?</p>
     <div class="form-check form-check-inline">
         <input class="form-check-input" name="@Model.Domain@@@Model.Uri@@imagenPrincipal" type="radio" @(Model.EsPrincipal ? "checked" : "")>
-        <label class="form-check-label" for="@Model.Domain@@@Model.Uri@@imagenPrincipal">Sí</label>
+        <label class="form-check-label" for="@Model.Domain@@@Model.Uri@@imagenPrincipal">SÃ­</label>
     </div>
     <div class="form-check form-check-inline">
         <input class="form-check-input" name="@Model.Domain@@@Model.Uri@@imagenPrincipal" type="radio" @(!Model.EsPrincipal ? "checked" : "")>

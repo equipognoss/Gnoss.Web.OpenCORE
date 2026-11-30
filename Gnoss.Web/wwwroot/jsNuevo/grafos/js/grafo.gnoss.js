@@ -188,7 +188,7 @@ function MontarGrafoFicRec(docID, titulo, grafoID, propEnl, nodosLimNivel, urlIn
 
     $('#divContGrafo').html($('.popup').html());
 
-    //Petición CallBack
+    //PeticiÃ³n CallBack
     //PeticionesAJAX.ObtenerRelacionesGrafoFichRec(docID, grafoID, propEnl, nodosLimNivel, urlIntra, extra, $('input.inpt_Idioma').val(), tipoRec, FinTraerDatosGrafoAJAX, FinTraerDatosGrafoAJAX);
 }
 
@@ -669,7 +669,7 @@ function ajusteDeTexto(ctx, texto, x, y, maxWidth, alturaDeLinea) {
             lineaDeTexto = testTexto;
         }
     }// acaba el bucle for
-    // escribe en el canvas la última lineaDeTexto
+    // escribe en el canvas la Ãºltima lineaDeTexto
     ctx.fillText(lineaDeTexto, x, y);
 }
 
@@ -804,7 +804,7 @@ function ObtenerTextoDeIdiomaGrafos(pTexto)
                     break;
                 }
                 else if (nombreFinal == '') {
-                    //Si aun no tiene ningún idioma seleccionado lo seleccionamos
+                    //Si aun no tiene ningÃºn idioma seleccionado lo seleccionamos
                     if (nombre.length > 3 && nombre.substring(nombre.length - 3)[0] == "@") {
                         nombreFinal = nombre.substring(0, nombre.length - 3);
                     }

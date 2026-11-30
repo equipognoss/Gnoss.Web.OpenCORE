@@ -1,4 +1,4 @@
-@model ExternalProperty
+ï»¿@model ExternalProperty
 @{
     string propiedadesLectura = "";
     foreach (string prop in Model.PropsLectura)
@@ -6,12 +6,12 @@
         propiedadesLectura += prop + ";";
     }
 }
-<!--Modal de configuración de la propiedad externa-->
+<!--Modal de configuraciÃ³n de la propiedad externa-->
 <div class="modal modalEliminar fade selectorEntidad" tabindex="-1" role="dialog" aria-labelledby="ventanaModalConfigurarSelectorEntidad" aria-hidden="true" data-contentselector="@Model.Domain@@@Model.Uri" data-entitymodel="@Model.ReferredEntity" data-propertymodel="@Model.PropEdicion">
     <div class="modal-dialog modal-lg" role="document">
         <div class="modal-content">
             <div class="modal-header">
-                <h5 class="modal-title" id="exampleModalLabel">Configuración del selector de entidad de @Model.Name</h5>
+                <h5 class="modal-title" id="exampleModalLabel">ConfiguraciÃ³n del selector de entidad de @Model.Name</h5>
                 <button type="button" class="close cerrar-selector" data-content="@Model.Domain@@@Model.Uri" data-dismiss="modal" aria-label="Close">
                     <span class="material-icons">close</span>
                 </button>
@@ -36,7 +36,7 @@
                         </li>
                         <li class="nav-item">
                             <a class="nav-link" aria-selected="false" href="#@Model.Domain@@@Model.Uri#step-4">
-                                <span class="num">4</span> ¿Hay que configurar algún selector más?
+                                <span class="num">4</span> Â¿Hay que configurar algÃºn selector mÃ¡s?
                             </a>
                         </li>
                     </ul> <hr />
@@ -59,20 +59,20 @@
                             <div class="errores"></div>
                         </div>
                         <div id="@Model.Domain@@@Model.Uri@@step-2" class="tab-pane fade active show" role="tabpanel" aria-labelledby="@Model.Domain@@@Model.Uri@@step-2">
-                            <h2>Finalice la configuración y seleccione la ontología y la propiedad por la que buscar</h2>
-                            <p>Abrir en nueva pestaña</p>
+                            <h2>Finalice la configuraciÃ³n y seleccione la ontologÃ­a y la propiedad por la que buscar</h2>
+                            <p>Abrir en nueva pestaÃ±a</p>
                             <div class="form-check form-check-inline">
                                 <input class="form-check-input" name="@Model.Domain@@@Model.Uri@@nuevaPestanya" type="radio" @(Model.NewTab.Equals("true") ? "checked" : "")>
-                                <label class="form-check-label" for="@Model.Domain@@@Model.Uri@@nuevaPestanya">Sí</label>
+                                <label class="form-check-label" for="@Model.Domain@@@Model.Uri@@nuevaPestanya">SÃ­</label>
                             </div>
                             <div class="form-check form-check-inline">
                                 <input class="form-check-input" name="@Model.Domain@@@Model.Uri@@nuevaPestanya" type="radio" @(Model.NewTab.Equals("false") ? "checked" : "")>
                                 <label class="form-check-label" for="@Model.Domain@@@Model.Uri@@nuevaPestanya">No</label>
                             </div>
-                            <p>Recíproca</p>
+                            <p>RecÃ­proca</p>
                             <div class="form-check form-check-inline">
                                 <input class="form-check-input" name="@Model.Domain@@@Model.Uri@@reciproca" type="radio" @(Model.Reciproca ? "checked" : "")>
-                                <label class="form-check-label" for="@Model.Domain@@@Model.Uri@@reciproca">Sí</label>
+                                <label class="form-check-label" for="@Model.Domain@@@Model.Uri@@reciproca">SÃ­</label>
                             </div>
                             <div class="form-check form-check-inline">
                                 <input class="form-check-input" name="@Model.Domain@@@Model.Uri@@reciproca" type="radio" @(!Model.Reciproca ? "checked" : "")>
@@ -112,7 +112,7 @@
                             <div class="errores"></div>
                         </div>
                         <div id="@Model.Domain@@@Model.Uri@@step-4" class="tab-pane fade active show" role="tabpanel" aria-labelledby="@Model.Domain@@@Model.Uri@@step-4">
-                            <h2>¿Alguna de las propiedades elegidas necesita un selector de entidad?</h2>
+                            <h2>Â¿Alguna de las propiedades elegidas necesita un selector de entidad?</h2>
                             <div class="errores"></div>
                         </div>
                     </div>

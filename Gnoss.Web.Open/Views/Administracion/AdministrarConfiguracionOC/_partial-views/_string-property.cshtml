@@ -1,4 +1,4 @@
-@model StringProperty
+Ôªø@model StringProperty
 @{
     string idValor = Model.Uri.Replace("/", "").Replace(":", "").Replace("#", "").Replace(".", "") + "valor";
 }
@@ -33,7 +33,7 @@
                 <p>Multidioma</p>
                 <div class="form-check form-check-inline">
                     <input class="form-check-input checkMultidioma" name="@Model.Domain@@@Model.Uri@@multidioma" type="radio" @(ViewBag.Multidioma != null && !Model.MultiIdioma.Equals("false") ? "checked" : "")>
-                    <label class="form-check-label" for="@Model.Domain@@@Model.Uri@@multidioma">SÌ</label>
+                    <label class="form-check-label" for="@Model.Domain@@@Model.Uri@@multidioma">S√≠</label>
                 </div>
                 <div class="form-check form-check-inline">
                     <input class="form-check-input checkMultidioma" name="@Model.Domain@@@Model.Uri@@multidioma" type="radio" @(ViewBag.Multidioma !=null && Model.MultiIdioma.Equals("false") ? "checked" : "")>
@@ -48,11 +48,11 @@
                     <option value="Link" @(Model.TypeString.Equals("Link") ? "selected" : "")>Link</option>
                     <option value="Archivo" @(Model.TypeString.Equals("Archivo") ? "selected" : "")>Archivo</option>
                     <option value="Video" @(Model.TypeString.Equals("Video") ? "selected" : "")>Video</option>
-                    <option value="TextArea" @(Model.TypeString.Equals("TextArea") ? "selected" : "")>¡rea de texto HTML</option>
-                    <option value="EmbebedLink" @(Model.TypeString.Equals("EmbebedLink") ? "selected" : "")>VÌdeo de Youtube</option>
+                    <option value="TextArea" @(Model.TypeString.Equals("TextArea") ? "selected" : "")>√Årea de texto HTML</option>
+                    <option value="EmbebedLink" @(Model.TypeString.Equals("EmbebedLink") ? "selected" : "")>V√≠deo de Youtube</option>
                     <option value="ImagenExterna" @(Model.TypeString.Equals("ImagenExterna") ? "selected" : "")>URL de imagen externa</option>
                     <option value="EmbebedObject" @(Model.TypeString.Equals("EmbebedObject") ? "selected" : "")>URL de objeto embebido</option>
-                    <option value="ArchivoLink" @(Model.TypeString.Equals("ArchivoLink") ? "selected" : "")>HipervÌnculo de descarga de fichero</option>
+                    <option value="ArchivoLink" @(Model.TypeString.Equals("ArchivoLink") ? "selected" : "")>Hiperv√≠nculo de descarga de fichero</option>
                     <option value="Imagen" @(Model.TypeString.Equals("Imagen") ? "selected" : "")>Imagen</option>
                     <option value="ValueCombo" @(Model.ValoresCombo != null && Model.ValoresCombo.Count > 0 ? "selected" : "")>Combo de valores</option>
                 </select>

@@ -1,4 +1,4 @@
-@model StringProperty
+﻿@model StringProperty
 @{
     string idValor = Model.Uri.Replace("/", "").Replace(":", "").Replace("#", "").Replace(".", "") + "valor";
 }
@@ -11,7 +11,7 @@
         </div>
         <div class="row">
             <div class="col"></div>
-            <div class="btn btn-primary btnMiniatura col text-center pointer" onclick="operativaConfiguracionOC.addValue('@Model.Domain@@@Model.Uri')">A�adir valor</div>
+            <div class="btn btn-primary btnMiniatura col text-center pointer" onclick="operativaConfiguracionOC.addValue('@Model.Domain@@@Model.Uri')">Añadir valor</div>
             <div class="col"></div>
         </div>
 

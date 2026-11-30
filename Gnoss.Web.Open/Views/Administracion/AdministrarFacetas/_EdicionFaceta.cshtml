@@ -111,10 +111,14 @@ Variables
 							@foreach (KeyValuePair<string, string> idioma in cabecera.Languajes)
 							{
 								<span class="language-component component-name @( idiomaPorDefecto == idioma.Key ? " " : "d-none")" data-languageitem="@idioma.Key">
-									@* Asegurarnos de que haya valor en el dictionary. Si no, dejarlo en blanco *@
+									@* Si el nombre no es multiIdioma, mostrarlo tal cual en todos los idiomas. Si no hay valor para el idioma, dejarlo en blanco *@
 									@{
 										string value = "";
-										if (pageNameDictionary.TryGetValue(idioma.Key, out value))
+										if (pageNameDictionary.Count == 0)
+										{
+											@Model.Name;
+										}
+										else if (pageNameDictionary.TryGetValue(idioma.Key, out value))
 										{
 											@value;
 										}

@@ -537,8 +537,8 @@ var alturizarBodyTamanoFacetas = {
 };
 
 /**
- * Comportamiento de facetas pop up para que se carguen una vez se pulse en el botón de "Ver mÃ¡s".
- * Se harÃ¡ la llamada para la obtención de Facetas y se muestran en un panel modal.  
+ * Comportamiento de facetas pop up para que se carguen una vez se pulse en el botón de "Ver más".
+ * Se hará la llamada para la obtención de Facetas y se muestran en un panel modal.  
  * Extraido del Front
  * */
 const comportamientoFacetasPopUp = {
@@ -593,12 +593,12 @@ const comportamientoFacetasPopUp = {
         }
     },
     config: function () {
-        //1Âº Nombre de la faceta
-        //2Âº Titulo del buscador
-        //3Âº True para ordenar por orden alfabÃ©tico, False para utilizar el orden por defecto
+        //1º Nombre de la faceta
+        //2º Titulo del buscador
+        //3º True para ordenar por orden alfabético, False para utilizar el orden por defecto
         var that = this;
 
-        /* Esquema que tendrÃ¡
+        /* Esquema que tendrá
         this.facetasConPopUp = [
             [
                 "sioc_t:Tag",
@@ -607,10 +607,10 @@ const comportamientoFacetasPopUp = {
             ], //Tags            
         ];*/
 
-        // Array de Facetas que tendrÃ¡ visualización con PopUp
+        // Array de Facetas que tendrá visualización con PopUp
         this.facetasConPopUp = [];
 
-        // Recoger todos posibles botones de "Ver mÃ¡s" para construir un array de facetasConPopUp                
+        // Recoger todos posibles botones de "Ver más" para construir un array de facetasConPopUp                
         this.facetsArray = $('.verMasFacetasModal');
 
         // Posibles traducciones que se utilicen en los modales de Facetas
@@ -628,15 +628,15 @@ const comportamientoFacetasPopUp = {
         $(this.facetsArray).each(function () {
             // Construir el objeto Array de la faceta para luego añadirlo a facetasConPopUp
             const facetaArray = [
-                $(this).data('facetkey'), // Faceta para bÃºsqueda
-                $(this).data('facetname'), // TÃ­tulo de la faceta
-                true,                     // Ordenar por orden alfabÃ©tico,                
+                $(this).data('facetkey'), // Faceta para búsqueda
+                $(this).data('facetname'), // Título de la faceta
+                true,                     // Ordenar por orden alfabético,                
             ];
             that.facetasConPopUp.push(facetaArray);
         });
 
         for (i = 0; i < this.facetasConPopUp.length; i++) {
-            // Faceta de tipo de bÃºsqueda
+            // Faceta de tipo de búsqueda
             var faceta = this.facetasConPopUp[i][0];
             var facetaSinCaracteres = faceta
                 .replace(/\@@@/g, "---")
@@ -675,7 +675,7 @@ const comportamientoFacetasPopUp = {
             that.$modalLoaded.find('.action-buttons-resultados').remove();
             // Volver a mostrar el "Loading"
             that.$modalLoaded.find('.modal-resultados-paginado').find('.loading-modal-facet').removeClass('d-none');
-            // Establecer el tÃ­tulo o cabecera titular del modal original
+            // Establecer el título o cabecera titular del modal original
             if (configuracion.idioma == 'en') {
                 that.$modalLoaded.find(".loading-modal-facet-title").text(`${that.FacetTranslations.en.loading}`);
             } else {
@@ -798,7 +798,7 @@ const comportamientoFacetasPopUp = {
                     i++;
                 });
 
-            //Ordena por orden alfabÃ©tico
+            //Ordena por orden alfabético
             if (that.facetasConPopUp[that.IndiceFacetaActual][2]) {
                 that.arrayTotales = that.arrayTotales.sort(function (a, b) {
                     if (a[0] > b[0]) return 1;
@@ -1015,7 +1015,7 @@ const comportamientoFacetasPopUp = {
         const that = this;
         this.textoActual = this.textoActual.toLowerCase();
 
-        // Limpio antes de mostrar datos - No harÃ­a falta si elimino todo con el cierre del modal
+        // Limpio antes de mostrar datos - No haría falta si elimino todo con el cierre del modal
         that.$modalLoaded.find(".indice-lista.no-letra ul.listadoFacetas").remove();
 
         var facetaMin = (this.paginaActual - 1) * 22 + 1;
@@ -1067,7 +1067,7 @@ const comportamientoFacetasPopUp = {
         });
 
         this.buscando = false;
-        // Establecer el tÃ­tulo o cabecera titular del modal
+        // Establecer el título o cabecera titular del modal
         that.$modalLoaded.find(".loading-modal-facet-title").text(
             that.facetasConPopUp[that.IndiceFacetaActual][1]
         );

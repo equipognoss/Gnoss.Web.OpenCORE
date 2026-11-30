@@ -3277,7 +3277,7 @@ const comportamientoFacetasPopUp = {
         //3º True para ordenar por orden alfabético, False para utilizar el orden por defecto
         var that = this;
 
-        /* Esquema que tendrÃ¡
+        /* Esquema que tendrá
         this.facetasConPopUp = [
             [
                 "sioc_t:Tag",
@@ -3358,7 +3358,7 @@ const comportamientoFacetasPopUp = {
             that.$modalLoaded.find('.action-buttons-resultados').remove();
             // Volver a mostrar el "Loading"
             that.$modalLoaded.find('.modal-resultados-paginado').find('.loading-modal-facet').removeClass('d-none');
-            // Establecer el tÃ­tulo o cabecera titular del modal original
+            // Establecer el título o cabecera titular del modal original
             if (configuracion.idioma == 'en') {
                 that.$modalLoaded.find(".loading-modal-facet-title").text(`${that.FacetTranslations.en.loading}`);
             } else {
@@ -3465,7 +3465,7 @@ const comportamientoFacetasPopUp = {
 
             });
 
-        // Petición al servicio para obtenciÃ³n de Facetas                
+        // Petición al servicio para obtención de Facetas                
         $.post(obtenerUrl($('input.inpt_UrlServicioFacetas').val()) + "/" + metodo, params, function (data) {
             var htmlRespuesta = $("<div>").html(data);
             that.arrayTotales = new Array($(htmlRespuesta).find(".faceta").length);
@@ -3483,7 +3483,7 @@ const comportamientoFacetasPopUp = {
                     i++;
                 });
 
-            //Ordena por orden alfabÃ©tico
+            //Ordena por orden alfabético
             if (that.facetasConPopUp[that.IndiceFacetaActual][2]) {
                 that.arrayTotales = that.arrayTotales.sort(function (a, b) {
                     if (a[0] > b[0]) return 1;
@@ -3493,7 +3493,7 @@ const comportamientoFacetasPopUp = {
             }
 
             that.paginaActual = 1;
-            // Header navegaciÃ³n de resultados de facetas
+            // Header navegación de resultados de facetas
             const actionButtonsResultados = `<div class="action-buttons-resultados">
                                                 <ul class="no-list-style">
                                                     <li class="js-anterior-facetas-modal">
@@ -3507,7 +3507,7 @@ const comportamientoFacetasPopUp = {
                                                 </ul>
                                             </div>`;
 
-            // Añadir al header de navegaciÃ³n de facetas (Anterior)
+            // Añadir al header de navegación de facetas (Anterior)
             that.$modalLoaded.find(".indice-lista.no-letra").prepend(actionButtonsResultados);
 
             // Configuración de los botones (Anterior/Siguiente)
@@ -3704,7 +3704,7 @@ const comportamientoFacetasPopUp = {
         const that = this;
         this.textoActual = this.textoActual.toLowerCase();
 
-        // Limpio antes de mostrar datos - No harÃ­a falta si elimino todo con el cierre del modal
+        // Limpio antes de mostrar datos - No haría falta si elimino todo con el cierre del modal
         that.$modalLoaded.find(".indice-lista.no-letra ul.listadoFacetas").remove();
 
         var facetaMin = (this.paginaActual - 1) * 22 + 1;
@@ -3774,7 +3774,7 @@ const comportamientoFacetasPopUp = {
         });
 
         this.buscando = false;
-        // Establecer el tÃ­tulo o cabecera titular del modal
+        // Establecer el título o cabecera titular del modal
         that.$modalLoaded.find(".loading-modal-facet-title").text(
             that.facetasConPopUp[that.IndiceFacetaActual][1]
         );

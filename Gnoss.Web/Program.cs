@@ -1,4 +1,4 @@
-using DocumentFormat.OpenXml.InkML;
+﻿using DocumentFormat.OpenXml.InkML;
 using Es.Riam.AbstractsOpen;
 using Es.Riam.Gnoss.AD.EntityModel;
 using Es.Riam.Gnoss.AD.ServiciosGenerales;
@@ -56,7 +56,7 @@ namespace Gnoss.Web
                 .ConfigureServices((context, services) =>
                 {
                     LoggingService.SuscribirCambios(context, _startupLogger);
-                    _startupLogger.Information("Suscripci�n a cambios de configuraci�n registrada");
+                    _startupLogger.Information("Suscripción a cambios de configuración registrada");
                 })
                 .ConfigureWebHostDefaults(webBuilder =>
                 {                    
@@ -69,7 +69,7 @@ namespace Gnoss.Web
                         options.ListenAnyIP(apiPort);
                         options.ListenAnyIP(managementPort);
 #endif
-                    }); // Maximo tama�o de subida ~ 1Gb
+                    }); // Maximo tamaño de subida ~ 1Gb
                     AppContext.SetSwitch("Npgsql.EnableLegacyTimestampBehavior", true);
                 });
 

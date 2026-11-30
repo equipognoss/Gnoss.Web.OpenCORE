@@ -1,9 +1,9 @@
-@model String
+ï»¿@model String
 
 @*
-Descripción
+DescripciÃ³n
 -----------------------------------------------
-Vista modal donde se mostrarán la información para editar o crear una nueva personalización de una vista CMS.
+Vista modal donde se mostrarÃ¡n la informaciÃ³n para editar o crear una nueva personalizaciÃ³n de una vista CMS.
 
 
 Variables
@@ -11,7 +11,7 @@ Variables
 *@
 
 @{
-	// Cabecera para obtención de idiomas de la Comunidad
+	// Cabecera para obtenciÃ³n de idiomas de la Comunidad
 	HeaderModel cabecera = Html.GetCabecera();
 	string idModalUploadCrearPersonalizacion = "";
 	string modalTitle = @Html.GetText("DEVTOOLS","EDITARPERSONALIZACION");
@@ -19,7 +19,7 @@ Variables
 	string inputDisableClassName = "disabled";
 	string idDatosExtra = Guid.NewGuid().ToString();
 
-	// Controlar si se está en modo de edición o no
+	// Controlar si se estÃ¡ en modo de ediciÃ³n o no
 	bool isEditModel = string.IsNullOrEmpty(Model) ? false : true;
 
 	// Modelo para tener en cuenta posible pintado de datos extra -> _cmsViewResource
@@ -27,7 +27,7 @@ Variables
 }
 
 @{
-	// Controlar si hay que editar o crear nueva personalización
+	// Controlar si hay que editar o crear nueva personalizaciÃ³n
 	if (!isEditModel)
 	{
 		modalTitle = @Html.GetText("DEVTOOLS", "CREARPERSONALIZACION");
@@ -43,7 +43,7 @@ Variables
 }
 
 
-@* Modal con la información *@
+@* Modal con la informaciÃ³n *@
 <div
 	id="@idModalUploadCrearPersonalizacion"
 	class="modal modal-top fade modal-edicion modal-subir-vista"
@@ -52,7 +52,7 @@ Variables
 	
 	<div class="modal-dialog" role="document">
 		<div class="modal-content">
-            @* Título del modal *@
+            @* TÃ­tulo del modal *@
 			<div class="modal-header">
 				<p class="modal-title">
 					<span class="material-icons">edit</span>					
@@ -65,7 +65,7 @@ Variables
 				>
 			</div>
 			<div class="modal-body">			
-				@* Nombre de la personalización *@ 
+				@* Nombre de la personalizaciÃ³n *@ 
 				<div class="form-group mb-3">
 					<label class="control-label d-block">Nombre</label>
 					<input type="text" class="form-control txtViewName" @inputDisableClassName value="@viewNameValue">
@@ -80,7 +80,7 @@ Variables
 						   accept="cshtml,html"  max-size="1024">
 				</div>
 
-				@* Datos extra de la vista (Sólo para Vistas de tipo Recurso Personalizadas ) *@
+				@* Datos extra de la vista (SÃ³lo para Vistas de tipo Recurso Personalizadas ) *@
 				@if(ViewBag.CMSResourceViewModel != null)
 				{
 					if (cmsResourceViewModel.CustomizationID != Guid.Empty)
@@ -113,7 +113,7 @@ Variables
 					 }
 				}
 															
-				@* Botón para guardar *@				
+				@* BotÃ³n para guardar *@				
 				@if (ViewBag.CMSResourceViewModel == null)
 				{
 					<div class="panelBotonera">
@@ -124,7 +124,7 @@ Variables
 				}
 				else
 				{
-					@* Botón para guardar datos extra *@
+					@* BotÃ³n para guardar datos extra *@
 					<div class="panelBotonera">
 						<a href="javascript: void(0);"					   
 						   data-editmode="@isEditModel"					   

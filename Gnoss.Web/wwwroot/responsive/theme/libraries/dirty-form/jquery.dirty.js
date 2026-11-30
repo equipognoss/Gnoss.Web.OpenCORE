@@ -67,14 +67,14 @@
         });
         */
         
-        // Observar la creaciÛn de instancias de TinyMCE
+        // Observar la creaci√≥n de instancias de TinyMCE
         tinymce.on('AddEditor', function (e) {
-            // Obtener la instancia del editor reciÈn creado
+            // Obtener la instancia del editor reci√©n creado
             var editor = e.editor;
 
             // Adjuntar un controlador de eventos para el evento change del editor TinyMCE
             editor.on('change', function () {
-                // Llamar a la funciÛn para comprobar valores
+                // Llamar a la funci√≥n para comprobar valores
                 d.checkValues(editor);
             });
         });
@@ -219,8 +219,8 @@
         },
 
         /**
-         * Comprobar· si se han producido cambios en el CKeditor para establecer la propiedad "dirty" al formulario         
-         * @returns (Bool) Devolver· true si ha cambiado el formulario (sucio) o false si el ckEditor esta limpio (sin modificar)
+         * Comprobar√° si se han producido cambios en el CKeditor para establecer la propiedad "dirty" al formulario         
+         * @returns (Bool) Devolver√° true si ha cambiado el formulario (sucio) o false si el ckEditor esta limpio (sin modificar)
          */
         /*checkValueCkEditor: function () {
             var d = this;
@@ -238,18 +238,18 @@
         },*/
 
         /**
-         * Comprobar· si se han producido cambios en el TinyMCE para establecer la propiedad "dirty" al formulario
-         * @returns (Bool) Devolver· true si ha cambiado el formulario (sucio) o false si el TinyMCE est· limpio (sin modificar)
+         * Comprobar√° si se han producido cambios en el TinyMCE para establecer la propiedad "dirty" al formulario
+         * @returns (Bool) Devolver√° true si ha cambiado el formulario (sucio) o false si el TinyMCE est√° limpio (sin modificar)
          */
         checkValueTinyMCE: function () {
-            var isDirty = false; // Bandera para indicar si se ha modificado alg˙n editor
+            var isDirty = false; // Bandera para indicar si se ha modificado alg√∫n editor
             tinymce.get().forEach(function (editor) {
                 if (editor.isDirty()) {
                     isDirty = true;
                     return false; // Salir del bucle si se encuentra un editor sucio
                 }
             });
-            return isDirty; // Devuelve true si se encontrÛ alg˙n editor sucio, de lo contrario, devuelve false
+            return isDirty; // Devuelve true si se encontr√≥ alg√∫n editor sucio, de lo contrario, devuelve false
         },
 
 
@@ -272,8 +272,8 @@
         },
         
         /**          
-         * Activar o no el comportamiento del plugin. Customizable para proyectos. Por defecto siempre estar· activo
-         * @param {Bool} isActive = Indicar si se desea que el plugin estÈ activo.
+         * Activar o no el comportamiento del plugin. Customizable para proyectos. Por defecto siempre estar√° activo
+         * @param {Bool} isActive = Indicar si se desea que el plugin est√© activo.
          */
         disablePlugin: function () {
             var d = this;
@@ -282,8 +282,8 @@
         },
 
         /**
-         * Resetear el estado del ckeditor como si el usuario no fuera a hacer m·s cambios. De esta forma, se controla que el formulario est· "limpio" y puede redirigir correctamente
-         * @returns (Bool) Devolver· true si ha cambiado el formulario (sucio) o false si el ckEditor esta limpio (sin modificar)
+         * Resetear el estado del ckeditor como si el usuario no fuera a hacer m√°s cambios. De esta forma, se controla que el formulario est√° "limpio" y puede redirigir correctamente
+         * @returns (Bool) Devolver√° true si ha cambiado el formulario (sucio) o false si el ckEditor esta limpio (sin modificar)
          */        
         setCleanCKEditor: function () {
             var d = this;

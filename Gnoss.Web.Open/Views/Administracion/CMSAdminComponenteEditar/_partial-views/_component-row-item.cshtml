@@ -1,8 +1,8 @@
-@model string
+Ôªø@model string
 @*
-DescripciÛn
+Descripci√≥n
 -----------------------------------------------
-Vista parcial que se utilizar· para pintar la fila de un componente que estar· dentro de un contenedor de componentes.
+Vista parcial que se utilizar√° para pintar la fila de un componente que estar√° dentro de un contenedor de componentes.
 
 Variables
 ----------------------------------------------------------------
@@ -16,9 +16,9 @@ Variables
 	string urlSaveComponentFromCommunity = $"{Html.GetComunidad().Url}/{Html.GetText("URLSEM", "ADMINISTRARCOMUNIDADCMSEDITARCOMPONENTE")}/COMPONENT_KEY/save";
 	string urlEditComponentItemFromCommunity = $"{Html.GetComunidad().Url}/{Html.GetText("URLSEM", "ADMINISTRARCOMUNIDADCMSEDITARCOMPONENTE")}/COMPONENT_KEY/load-modal";
 
-	// Construir la url para el guardado del componente si este se desea editar a travÈs del modal
+	// Construir la url para el guardado del componente si este se desea editar a trav√©s del modal
 	urlSaveComponentFromCommunity = urlSaveComponentFromCommunity.Replace("COMPONENT_KEY", componentId.ToString());
-	// Construir la url para la ediciÛn del componente a travÈs del modal
+	// Construir la url para la edici√≥n del componente a trav√©s del modal
 	urlEditComponentItemFromCommunity = urlEditComponentItemFromCommunity.Replace("COMPONENT_KEY", componentId.ToString());
 
 	CMSAdminComponenteEditarViewModel.PropiedadComponente PropiedadComponente = ViewBag.PropiedadComponente;
@@ -27,7 +27,7 @@ Variables
 
 @*
 ----------------------------------------------------------------
--------------------- Fila de informaciÛn de un componente dentro de un contenedor de componentes --------------------
+-------------------- Fila de informaci√≥n de un componente dentro de un contenedor de componentes --------------------
 *@
 
 <li class="component-wrap component-row" data-componentid="@componentId" draggable="false">
@@ -62,7 +62,7 @@ Variables
 					<div class="component-header-right">
 						<div class="component-actions-wrap">
 							<ul class="no-list-style component-actions">
-								@* AcciÛn de editar componente del contenedor *@
+								@* Acci√≥n de editar componente del contenedor *@
 								@if (isGrupoComponentes)
 								{
 									<li>
@@ -89,7 +89,7 @@ Variables
 										</a>
 									</li>
 								}
-								@* AcciÛn de eliminar componente del contenedor *@
+								@* Acci√≥n de eliminar componente del contenedor *@
 								<li>
 									<a
 										class="action-delete round-icon-button js-action-delete btnDeleteComponentFromContainerList"

@@ -333,7 +333,7 @@ body:not(.home) .con-panel-lateral > .wrapCol { margin-top: 20px; padding: 0 8px
       min-width: 720px;
     }
 }
-/* FORMULARIOS GENÃ‰RICOS */
+/* FORMULARIOS GENÉRICOS */
 .form-group .control-label { font-weight: 400; color: #737373; }
 
 .form-check { margin-right: 25px; margin-bottom: 20px; user-select: none; }

@@ -560,8 +560,8 @@ namespace Es.Riam.Gnoss.Web.MVC.Controllers.Administracion
         #region Métodos Privados
 
         /// <summary>
-        /// A partir de la versi�n 5.6.0 es necesario que los CMSComponentes tenga FechaActualizacion, este campo antes no era necesario as� que actualizamos los componentes antiguos
-        /// para que tambi�n tengan, si no fallar�n las instrucciones siguientes.
+        /// A partir de la versión 5.6.0 es necesario que los CMSComponentes tenga FechaActualizacion, este campo antes no era necesario así que actualizamos los componentes antiguos
+        /// para que también tengan, si no fallarán las instrucciones siguientes.
         /// </summary>
         private void CorregirFechaActualizacionComponentesAntiguos()
         {

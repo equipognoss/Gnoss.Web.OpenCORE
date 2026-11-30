@@ -1,7 +1,7 @@
 /*
  * jQuery Autocomplete plugin 1.1
  *
- * Copyright (c) 2009 JÃ¶rn Zaefferer
+ * Copyright (c) 2009 Jörn Zaefferer
  *
  * Dual licensed under the MIT and GPL licenses:
  *   http://www.opensource.org/licenses/mit-license.php
@@ -372,7 +372,7 @@ $.Autocompleter = function(input, options) {
 
         if (textbox.attr('id') == 'finderSection' || textbox.attr('id') == 'txtBusquedaPrincipal')
         {
-            /*Si es el buscador de una pÃ¡gina de busqueda o el metabuscador superior, autocompleta con "" */
+            /*Si es el buscador de una página de busqueda o el metabuscador superior, autocompleta con "" */
             resultado='"'+resultado+'"';
         }   
 
@@ -685,7 +685,7 @@ $.Autocompleter = function(input, options) {
 	
 	
 	var normalize = (function() {
-	  var from = "ÃƒÃ€ÃÃ„Ã‚ÃˆÃ‰Ã‹ÃŠÃŒÃÃÃŽÃ’Ã“Ã–Ã”Ã™ÃšÃœÃ›Ã£Ã Ã¡Ã¤Ã¢Ã¨Ã©Ã«ÃªÃ¬Ã­Ã¯Ã®Ã²Ã³Ã¶Ã´Ã¹ÃºÃ¼Ã»Ã‘Ã±Ã‡Ã§", 
+	  var from = "ÃÀÃÄÂÈÉËÊÌÃÃÎÒÓÖÔÙÚÜÛãÃ áäâèéëêìíïîòóöôùúüûÑñÇç", 
 		  to   = "AAAAAEEEEIIIIOOOOUUUUaaaaaeeeeiiiioooouuuunncc",
 		  mapping = {};
 	 
@@ -818,11 +818,11 @@ function QuitarContadores(cadena)
 {
     var resultado = cadena;
 
-    // Obtener la cadena entre parÃ©ntesis
+    // Obtener la cadena entre paréntesis
     var contenidoParentesis = resultado.substring(resultado.lastIndexOf('(') + 1);
     contenidoParentesis = contenidoParentesis.substring(0, contenidoParentesis.lastIndexOf(')'));
 
-    // Si es un entero, quitamos los parÃ©ntesis
+    // Si es un entero, quitamos los paréntesis
     if (contenidoParentesis == parseInt(contenidoParentesis)) {
         if (cadena.lastIndexOf('(') > -1) {
             if (cadena.lastIndexOf(')') > -1 && cadena.lastIndexOf(')') > cadena.lastIndexOf('(')) {

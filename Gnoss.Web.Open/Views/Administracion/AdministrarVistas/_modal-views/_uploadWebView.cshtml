@@ -1,9 +1,9 @@
-@model String
+锘緻model String
 
 @*
-Descripci髇
+Descripci贸n
 -----------------------------------------------
-Vista modal donde se mostrar醤 los detalles de la vista para subir una determinada plantilla o fichero "cshtml".
+Vista modal donde se mostrar谩n los detalles de la vista para subir una determinada plantilla o fichero "cshtml".
 
 Variables
 ----------------------------------------------------------------
@@ -11,10 +11,10 @@ Variables
 
 @{
 
-	// Id para los tabs multiIdioma para su correcta visualizaci髇 al cambiar para ver otros idiomas
+	// Id para los tabs multiIdioma para su correcta visualizaci贸n al cambiar para ver otros idiomas
 	// string multiIdiomaTabId = @Guid.NewGuid().ToString().Substring(0,5);
 
-	// Cabecera para obtenci髇 de idiomas de la Comunidad
+	// Cabecera para obtenci贸n de idiomas de la Comunidad
 	HeaderModel cabecera = Html.GetCabecera();
 	string idModalUploadVista = "";
 
@@ -29,7 +29,7 @@ Variables
 }
 
 
-@* Modal con la informaci髇 *@
+@* Modal con la informaci贸n *@
 <div
 	id="@idModalUploadVista"
 	class="modal modal-top fade modal-edicion modal-subir-vista"
@@ -38,7 +38,7 @@ Variables
 	
 	<div class="modal-dialog" role="document">
 		<div class="modal-content">
-            @* T韙ulo del modal *@
+            @* T铆tulo del modal *@
 			<div class="modal-header">
 				<p class="modal-title">
 					<span class="material-icons">upload</span>					
@@ -68,7 +68,7 @@ Variables
 						   accept="cshtml,html"  max-size="1024">
 				</div>
 															
-				@* Bot髇 para guardar *@
+				@* Bot贸n para guardar *@
 				<div class="panelBotonera">
 				    <a href="javascript: void(0);"
 					   data-action="@((short)ManageViewsViewModel.Action.Upload)"
