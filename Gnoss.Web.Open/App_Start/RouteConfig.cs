@@ -383,7 +383,7 @@ namespace Es.Riam.Gnoss.Web.MVC
             RouteBuilder.MapRoute(
                        name: "RedireccionComunitaItaliano",
                        template: "it/comunità/{*datosextra}",
-                       defaults: new { controller = "Redirect", action = "RedireccionarComunitaItaliano" });  
+                       defaults: new { controller = "Redirect", action = "RedireccionarComunitaItaliano" });
 
             RegisterRoutesIdioma(RouteBuilder, paramCL.ObtenerListaIdiomas());
 

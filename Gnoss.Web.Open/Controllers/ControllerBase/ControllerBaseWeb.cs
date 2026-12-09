@@ -1455,7 +1455,7 @@ namespace Es.Riam.Gnoss.Web.MVC.Controllers
 
                     if (string.IsNullOrEmpty(DominioPaginasAdministracion) || (!string.IsNullOrEmpty(DominioPaginasAdministracion) && !mControladorBase.DominoAplicacion.Equals(ObtenerDominioUrl(new Uri(DominioPaginasAdministracion), false))))
                     {
-                        mLoggingService.GuardarLogError($"mControladorBase.DominoAplicacion: {mControladorBase.DominoAplicacion} \n\t ControladorBase.ObtenerDominioUrl: {ControladorBase.ObtenerDominioUrl(new Uri(DominioPaginasAdministracion), false)} \n\t Comprobacion: {!string.IsNullOrEmpty(DominioPaginasAdministracion) && !mControladorBase.DominoAplicacion.Equals(ControladorBase.ObtenerDominioUrl(new Uri(DominioPaginasAdministracion), false))}", mLogger);
+                        mLoggingService.AgregarEntrada($"Redirigimos a la url propia del proyecto. Dominio: {mControladorBase.DominoAplicacion} - Url propia proyecto: {pUrlPropiaProyecto} - DominioPaginasAdministracion: {DominioPaginasAdministracion}");
                         pFilterContext.Result = Redirect(ProyectoSeleccionado.UrlPropia(IdiomaUsuario) + Request.Path + Request.QueryString);
                     }
                 }
