@@ -391,7 +391,7 @@ namespace Es.Riam.Gnoss.Web.MVC.Controllers.Administracion
                 }
 
                 TraduccionXmlCore xml = new TraduccionXmlCore();
-                xml.XmlToExcelCore(diccionarioXMLCore, excel, mConfigService);
+                xml.XmlToExcelCore(diccionarioXMLCore, excel, listaIdiomas);
             }
 
             if (OpcionesDescarga.DescargarXMLMensajesCore) //descargar excel de mensajes de XML
@@ -415,7 +415,7 @@ namespace Es.Riam.Gnoss.Web.MVC.Controllers.Administracion
                 }
 
                 TraduccionXmlMensajes xml = new TraduccionXmlMensajes();
-                xml.XmlToExcelMensajes(diccionarioXMLMensajesCore, excel, mConfigService);
+                xml.XmlToExcelMensajes(diccionarioXMLMensajesCore, excel, listaIdiomas);
             }
 
             //Ontologias principales    
@@ -435,7 +435,7 @@ namespace Es.Riam.Gnoss.Web.MVC.Controllers.Administracion
                         {
                             Stream stream = new MemoryStream(array);
 
-                            ontologiaXML.XmlOntologiaToExcel(stream, excel, nombreHoja, mConfigService);
+                            ontologiaXML.XmlOntologiaToExcel(stream, excel, nombreHoja, listaIdiomas);
                         }
                     }
                 }
@@ -567,7 +567,7 @@ namespace Es.Riam.Gnoss.Web.MVC.Controllers.Administracion
                 }
 
                 TraduccionJavaScript js = new TraduccionJavaScript();
-                js.JavascriptToExcel(excel, diccionarioJavaScript, mConfigService);
+                js.JavascriptToExcel(excel, diccionarioJavaScript, listaIdiomas);
             }
 
             if (excel.Worksheets.Count > 0)
