@@ -43,83 +43,82 @@ using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
 
-namespace Gnoss.Web.Controllers
+namespace Gnoss.Web.Controllers;
+
+[CabecerasCsp]
+public class RegistroOrganizacionController : ControllerBaseWeb
 {
-    [CabecerasCsp]
-    public class RegistroOrganizacionController : ControllerBaseWeb
+
+    private readonly ILogger _logger;
+    private readonly ILoggerFactory mLoggerFactory;
+
+    public RegistroOrganizacionController(LoggingService loggingService, ConfigService configService, EntityContext entityContext, RedisCacheWrapper redisCacheWrapper, GnossCache gnossCache, VirtuosoAD virtuosoAD, IHttpContextAccessor httpContextAccessor, ICompositeViewEngine viewEngine, EntityContextBASE entityContextBASE, IWebHostEnvironment env, IUtilServicioIntegracionContinua utilServicioIntegracionContinua, IServicesUtilVirtuosoAndReplication servicesUtilVirtuosoAndReplication, IOAuth oAuth, IHostApplicationLifetime appLifetime, IAvailableServices availableServices, ILogger<RegistroOrganizacionController> logger, ILoggerFactory loggerFactory)
+        : base(loggingService, configService, entityContext, redisCacheWrapper, gnossCache, virtuosoAD, httpContextAccessor, viewEngine, entityContextBASE, env, utilServicioIntegracionContinua, servicesUtilVirtuosoAndReplication, oAuth, appLifetime, availableServices, logger, loggerFactory)
     {
 
-        private readonly ILogger _logger;
-        private readonly ILoggerFactory mLoggerFactory;
+        _logger = logger;
+        mLoggerFactory = loggerFactory;
+    }
 
-        public RegistroOrganizacionController(LoggingService loggingService, ConfigService configService, EntityContext entityContext, RedisCacheWrapper redisCacheWrapper, GnossCache gnossCache, VirtuosoAD virtuosoAD, IHttpContextAccessor httpContextAccessor, ICompositeViewEngine viewEngine, EntityContextBASE entityContextBASE, IWebHostEnvironment env, IUtilServicioIntegracionContinua utilServicioIntegracionContinua, IServicesUtilVirtuosoAndReplication servicesUtilVirtuosoAndReplication, IOAuth oAuth, IHostApplicationLifetime appLifetime, IAvailableServices availableServices, ILogger<RegistroOrganizacionController> logger, ILoggerFactory loggerFactory)
-            : base(loggingService, configService, entityContext, redisCacheWrapper, gnossCache, virtuosoAD, httpContextAccessor, viewEngine, entityContextBASE, env, utilServicioIntegracionContinua, servicesUtilVirtuosoAndReplication, oAuth, appLifetime, availableServices,logger,loggerFactory)
+
+    [HttpGet]
+    [TypeFilter(typeof(UsuarioLogueadoAttribute), Arguments = new object[] { RolesUsuario.AdministradorMetaProyecto })]
+    public ActionResult Index()
+    {
+        RegistrarOrgViewModel registrarOrg = new RegistrarOrgViewModel();
+        registrarOrg.PageName = "Registro de Organizacion";
+        return View(registrarOrg);
+    }
+
+    [NonAction]
+    private Guid Guardar(string pNombreCorto, string pNombre)
+    {
+        ControladorDeSolicitudes controladorDeSolicitudes = new ControladorDeSolicitudes(mLoggingService, mEntityContext, mConfigService, mRedisCacheWrapper, mGnossCache, mEntityContextBASE, mVirtuosoAD, mHttpContextAccessor, mServicesUtilVirtuosoAndReplication, mLoggerFactory.CreateLogger<ControladorDeSolicitudes>(), mLoggerFactory);
+        Guid idOrganizacion = controladorDeSolicitudes.GuardarRegistroOrganizacion(pNombreCorto, pNombre, UsuarioActual.UsuarioID, mAvailableServices);
+
+        EliminarCacheGestorIdentidades();
+
+        return idOrganizacion;
+    }
+
+    [HttpPost]
+    public IActionResult CrearNuevaCuenta(string nombre_corto, string nombre)
+    {
+        RegistrarOrgViewModel registrarOrg = new RegistrarOrgViewModel();
+        try
         {
-
-            _logger = logger;
-            mLoggerFactory = loggerFactory;
-        }
-
-
-        [HttpGet]
-        [TypeFilter(typeof(UsuarioLogueadoAttribute), Arguments = new object[] { RolesUsuario.AdministradorMetaProyecto })]
-        public ActionResult Index()
-        {
-            RegistrarOrgViewModel registrarOrg = new RegistrarOrgViewModel();
-            registrarOrg.PageName = "Registro de Organizacion";
-            return View(registrarOrg);
-        }
-
-        [NonAction]
-        private Guid Guardar(string pNombreCorto, string pNombre)
-        {
-            ControladorDeSolicitudes controladorDeSolicitudes = new ControladorDeSolicitudes(mLoggingService, mEntityContext, mConfigService, mRedisCacheWrapper, mGnossCache, mEntityContextBASE, mVirtuosoAD, mHttpContextAccessor, mServicesUtilVirtuosoAndReplication, mLoggerFactory.CreateLogger<ControladorDeSolicitudes>(), mLoggerFactory);
-            Guid idOrganizacion = controladorDeSolicitudes.GuardarRegistroOrganizacion(pNombreCorto, pNombre, UsuarioActual.UsuarioID, mAvailableServices);
-
-            EliminarCacheGestorIdentidades();
-
-            return idOrganizacion;
-        }
-
-        [HttpPost]
-        public IActionResult CrearNuevaCuenta(string nombre_corto, string nombre)
-        {
-            RegistrarOrgViewModel registrarOrg = new RegistrarOrgViewModel();
-            try
+            bool existeNombreCorto = ExisteNombreCortoOrganizacion(nombre_corto);
+            if (existeNombreCorto)
             {
-                bool existeNombreCorto = ExisteNombreCortoOrganizacion(nombre_corto);
-                if (existeNombreCorto)
-                {
-                    return GnossResultERROR($"Ya existe una organizacion llamada {nombre_corto}. Introduce otro nombre por favor.");
-                }
-
-                Guid idOrg = Guardar(nombre_corto, nombre);   
-                registrarOrg.PageName = UtilIdiomas.GetText("COMMON", "SOLICITARORGANIZACION");
-                registrarOrg.IDOrg = idOrg;
-                registrarOrg.Success = true;
+                return GnossResultERROR($"Ya existe una organizacion llamada {nombre_corto}. Introduce otro nombre por favor.");
             }
-            catch (Exception ex)
-            {
-                mLoggingService.GuardarLogError(ex, _logger);
-                registrarOrg.Error = true;
-            }
-            return View("Index", registrarOrg); 
-        }
 
-        /// <summary>
-        /// Comprueba si el nombre corto de la organización introducido existe ya en la base de datos
-        /// </summary>
-        /// <param name="pNombreCorto">Nombre corto de la organización a comprobar</param>
-        /// <returns>Si existe o no el nombre corto</returns>
-        private bool ExisteNombreCortoOrganizacion(string pNombreCorto)
-        {
-            return mEntityContext.Organizacion.Any(item => item.NombreCorto.ToLower().Equals(pNombreCorto.ToLower()));
+            Guid idOrg = Guardar(nombre_corto, nombre);
+            registrarOrg.PageName = UtilIdiomas.GetText("COMMON", "SOLICITARORGANIZACION");
+            registrarOrg.IDOrg = idOrg;
+            registrarOrg.Success = true;
         }
+        catch (Exception ex)
+        {
+            mLoggingService.GuardarLogError(ex, _logger);
+            registrarOrg.Error = true;
+        }
+        return View("Index", registrarOrg);
+    }
 
-        private void EliminarCacheGestorIdentidades()
-        {
-            IdentidadCL identidadCL = new IdentidadCL(mEntityContext, mLoggingService, mRedisCacheWrapper, mConfigService, mServicesUtilVirtuosoAndReplication, mLoggerFactory.CreateLogger<IdentidadCL>(), mLoggerFactory);
-            identidadCL.EliminarCacheGestorIdentidad(IdentidadActual.Clave, IdentidadActual.PersonaID.Value);
-        }
+    /// <summary>
+    /// Comprueba si el nombre corto de la organización introducido existe ya en la base de datos
+    /// </summary>
+    /// <param name="pNombreCorto">Nombre corto de la organización a comprobar</param>
+    /// <returns>Si existe o no el nombre corto</returns>
+    private bool ExisteNombreCortoOrganizacion(string pNombreCorto)
+    {
+        return mEntityContext.Organizacion.Any(item => item.NombreCorto.ToLower().Equals(pNombreCorto.ToLower()));
+    }
+
+    private void EliminarCacheGestorIdentidades()
+    {
+        IdentidadCL identidadCL = new IdentidadCL(mEntityContext, mLoggingService, mRedisCacheWrapper, mConfigService, mServicesUtilVirtuosoAndReplication, mLoggerFactory.CreateLogger<IdentidadCL>(), mLoggerFactory);
+        identidadCL.EliminarCacheGestorIdentidad(IdentidadActual.Clave, IdentidadActual.PersonaID.Value);
     }
 }

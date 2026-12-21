@@ -15,13 +15,17 @@ public static class AppStart
         // instance.
         HostingEnvironment hostingEnvironmentInstance = (HostingEnvironment)typeof(HostingEnvironment).InvokeMember("_theHostingEnvironment", BindingFlags.NonPublic | BindingFlags.Static | BindingFlags.GetField, null, null, null);
         if (hostingEnvironmentInstance == null)
+        {
             return;
+        }
 
         // we get the MethodInfo for RegisterVirtualPathProviderInternal method which is internal
         // and also static.
         MethodInfo mi = typeof(HostingEnvironment).GetMethod("RegisterVirtualPathProviderInternal", BindingFlags.NonPublic | BindingFlags.Static);
         if (mi == null)
+        {
             return;
+        }
 
         // finally we invoke RegisterVirtualPathProviderInternal method with one argument which
         // is the instance of our own VirtualPathProvider.

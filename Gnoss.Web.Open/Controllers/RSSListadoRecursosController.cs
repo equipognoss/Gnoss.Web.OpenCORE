@@ -24,208 +24,218 @@ using Serilog.Core;
 using System;
 using System.Collections.Generic;
 
-namespace Es.Riam.Gnoss.Web.MVC.Controllers
+namespace Es.Riam.Gnoss.Web.MVC.Controllers;
+
+/// <summary>
+/// ViewModel de la página de administrar pestañas
+/// </summary>
+[Serializable]
+public class RSSListadoRecursosViewModel
 {
     /// <summary>
-    /// ViewModel de la página de administrar pestañas
+    /// 
     /// </summary>
-    [Serializable]
-    public class RSSListadoRecursosViewModel
+    public Dictionary<Guid, string> ListaFuentesRSS { get; set; }
+
+    /// <summary>
+    /// 
+    /// </summary>
+    public int NumResultados { get; set; }
+
+    /// <summary>
+    /// 
+    /// </summary>
+    public int NumPage { get; set; }
+
+    /// <summary>
+    /// 
+    /// </summary>
+    public List<FichaRecursoRSS> ListaRecursos { get; set; }
+
+    /// <summary>
+    /// 
+    /// </summary>
+    public class FichaRecursoRSS
     {
-        /// <summary>
-        /// 
-        /// </summary>
-        public Dictionary<Guid, string> ListaFuentesRSS { get; set; }
-        /// <summary>
-        /// 
-        /// </summary>
-        public int NumResultados { get; set; }
-        /// <summary>
-        /// 
-        /// </summary>
-        public int NumPage { get; set; }
-        /// <summary>
-        /// 
-        /// </summary>
-        public List<FichaRecursoRSS> ListaRecursos { get; set; }
-        /// <summary>
-        /// 
-        /// </summary>
-        public class FichaRecursoRSS
-        {
-            public Guid Key { get; set; }
-            public string Titulo { get; set; }
-            public string Descripcion { get; set; }
-            public string EnlaceEditar { get; set; }
-            public Dictionary<Guid, string> Categorias { get; set; }
-            public List<string> Tags { get; set; }
-            public bool EstaCompleto { get; set; }
-        }
+        public Guid Key { get; set; }
+
+        public string Titulo { get; set; }
+
+        public string Descripcion { get; set; }
+
+        public string EnlaceEditar { get; set; }
+
+        public Dictionary<Guid, string> Categorias { get; set; }
+
+        public List<string> Tags { get; set; }
+
+        public bool EstaCompleto { get; set; }
+    }
+}
+
+public class RSSListadoRecursosController : ControllerBaseWeb
+{
+    private ILogger mlogger;
+    private ILoggerFactory mLoggerFactory;
+
+    public RSSListadoRecursosController(LoggingService loggingService, ConfigService configService, EntityContext entityContext, RedisCacheWrapper redisCacheWrapper, GnossCache gnossCache, VirtuosoAD virtuosoAD, IHttpContextAccessor httpContextAccessor, ICompositeViewEngine viewEngine, EntityContextBASE entityContextBASE, IWebHostEnvironment env, IUtilServicioIntegracionContinua utilServicioIntegracionContinua, IServicesUtilVirtuosoAndReplication servicesUtilVirtuosoAndReplication, IOAuth oAuth, IHostApplicationLifetime appLifetime, IAvailableServices availableServices, ILogger<RSSListadoRecursosController> logger, ILoggerFactory loggerFactory)
+        : base(loggingService, configService, entityContext, redisCacheWrapper, gnossCache, virtuosoAD, httpContextAccessor, viewEngine, entityContextBASE, env, utilServicioIntegracionContinua, servicesUtilVirtuosoAndReplication, oAuth, appLifetime, availableServices, logger, loggerFactory)
+    {
+
+        mlogger = logger;
+        mLoggerFactory = loggerFactory;
     }
 
-    public class RSSListadoRecursosController : ControllerBaseWeb
+    #region Miembros
+
+    private short mNumPagina = 1;
+
+    private RSSListadoRecursosViewModel mPaginaModel = null;
+
+    private bool? mEsAdmin = null;
+
+    #endregion
+
+    #region Metodos de evento
+
+    /// <summary>
+    /// 
+    /// </summary>
+    /// <returns></returns>
+    public ActionResult Index()
     {
-        private ILogger mlogger;
-        private ILoggerFactory mLoggerFactory;
-        public RSSListadoRecursosController(LoggingService loggingService, ConfigService configService, EntityContext entityContext, RedisCacheWrapper redisCacheWrapper, GnossCache gnossCache, VirtuosoAD virtuosoAD, IHttpContextAccessor httpContextAccessor, ICompositeViewEngine viewEngine, EntityContextBASE entityContextBASE, IWebHostEnvironment env, IUtilServicioIntegracionContinua utilServicioIntegracionContinua, IServicesUtilVirtuosoAndReplication servicesUtilVirtuosoAndReplication, IOAuth oAuth, IHostApplicationLifetime appLifetime, IAvailableServices availableServices, ILogger<RSSListadoRecursosController> logger, ILoggerFactory loggerFactory)
-            : base(loggingService, configService, entityContext, redisCacheWrapper, gnossCache, virtuosoAD, httpContextAccessor, viewEngine, entityContextBASE, env, utilServicioIntegracionContinua, servicesUtilVirtuosoAndReplication, oAuth, appLifetime, availableServices, logger, loggerFactory)
-        {
+        return View(PaginaModel);
+    }
 
-            mlogger = logger;
-            mLoggerFactory = loggerFactory;
-        }
+    /// <summary>
+    /// 
+    /// </summary>
+    /// <returns></returns>
+    public ActionResult Filtrar(short NumPagina, Guid Fuente, bool SoloCompletos)
+    {
+        mNumPagina = NumPagina;
 
-        #region Miembros
+        return PartialView("_ResultadosRecursosRSS", PaginaModel);
+    }
 
-        private short mNumPagina = 1;
+    /// <summary>
+    /// 
+    /// </summary>
+    /// <returns></returns>
+    public ActionResult Publicar(Guid Fuente, bool SoloCompletos, string RecursosID)
+    {
+        List<Guid> listaID = ObtenerIDsRecursos(RecursosID);
 
-        private RSSListadoRecursosViewModel mPaginaModel = null;
+        short numPublicados = PublicarRecursos(listaID);
 
-        private bool? mEsAdmin = null;
-
-		#endregion
-
-		#region Metodos de evento
-
-		/// <summary>
-		/// 
-		/// </summary>
-		/// <returns></returns>
-		public ActionResult Index()
-        {
-            return View(PaginaModel);
-        }
-
-        /// <summary>
-        /// 
-        /// </summary>
-        /// <returns></returns>
-        public ActionResult Filtrar(short NumPagina, Guid Fuente, bool SoloCompletos)
-        {
-            mNumPagina = NumPagina;
-
-            return PartialView("_ResultadosRecursosRSS", PaginaModel);
-        }
-
-        /// <summary>
-        /// 
-        /// </summary>
-        /// <returns></returns>
-        public ActionResult Publicar(Guid Fuente, bool SoloCompletos, string RecursosID)
-        {
-            List<Guid> listaID = ObtenerIDsRecursos(RecursosID);
-
-            short numPublicados = PublicarRecursos(listaID);
-
-            if (numPublicados > -1)
-            {
-                return PartialView("_ResultadosRecursosRSS", PaginaModel);
-            }
-            else
-            {
-                return GnossResultERROR(UtilIdiomas.GetText("COMADMINFUENTES", "ERRORPUBLICAR"));
-            }
-        }
-
-        /// <summary>
-        /// Publica los recursos de la lista pasada como parámetro
-        /// </summary>
-        /// <param name="pListaIDRecursos">Lista de identificadores de recursos</param>
-        private short PublicarRecursos(List<Guid> pListaIDRecursos)
-        {
-            short numPublicados = 0;
-            try
-            {
-                GestorDocumental gestDocumental = ControladorDocumentacion.CargaIncialDeBaseRecursos(new GestorDocumental(new DataWrapperDocumentacion(), mLoggingService, mEntityContext, mLoggerFactory.CreateLogger<GestorDocumental>(), mLoggerFactory), null, true, UsuarioActual.ProyectoID, UsuarioActual.UsuarioID, UsuarioActual.OrganizacionID);
-                gestDocumental.GestorIdentidades = IdentidadActual.GestorIdentidades;
-                ControladorIdentidades controladorIdentidades = new ControladorIdentidades(IdentidadActual.GestorIdentidades, mLoggingService, mEntityContext, mConfigService, mRedisCacheWrapper, mGnossCache, mEntityContextBASE, mVirtuosoAD, mHttpContextAccessor, mServicesUtilVirtuosoAndReplication, mLoggerFactory.CreateLogger<ControladorIdentidades>(), mLoggerFactory);
-                controladorIdentidades.CompletarCargaIdentidad(mControladorBase.UsuarioActual.IdentidadID);
-
-                Dictionary<Documento, List<Proyecto>> listaDocsParaTwitter = new Dictionary<Documento, List<Proyecto>>();
-                List<Proyecto> listaProyTwitter = new List<Proyecto>();
-                listaProyTwitter.Add(ProyectoSeleccionado);
-
-                if (ProyectoSeleccionado.FilaProyecto.TieneTwitter)
-                {
-                    ControladorDocumentacion.EnviarEnlaceATwitterDeComunidad(IdentidadActual, listaDocsParaTwitter, BaseURLIdioma, UtilIdiomas, mAvailableServices);
-                }
-
-            }
-            catch (Exception)
-            {
-                numPublicados = -1;
-            }
-            return numPublicados;
-        }
-
-        /// <summary>
-        /// 
-        /// </summary>
-        /// <returns></returns>
-        public ActionResult Delete(Guid Fuente, bool SoloCompletos, string RecursosID)
+        if (numPublicados > -1)
         {
             return PartialView("_ResultadosRecursosRSS", PaginaModel);
         }
-
-        private List<Guid> ObtenerIDsRecursos(string RecursosID)
+        else
         {
-
-            string[] listaRecursos = RecursosID.Split(new char[] { ',' }, StringSplitOptions.RemoveEmptyEntries);
-            List<Guid> listaID = new List<Guid>();
-            foreach (string id in listaRecursos)
-            {
-                listaID.Add(new Guid(id));
-            }
-            return listaID;
+            return GnossResultERROR(UtilIdiomas.GetText("COMADMINFUENTES", "ERRORPUBLICAR"));
         }
-
-
-        private Dictionary<Guid, string> CargarListaFuentesRSS()
-        {
-            Dictionary<Guid, string> listaFuentesRSS = new Dictionary<Guid, string>();
-
-            //Es administrador y puede administrar todas
-            if (EsAdmin)
-            {
-                listaFuentesRSS.Add(Guid.Empty, UtilIdiomas.GetText("COMADMINFUENTES", "TODAS"));
-            }
-
-            return listaFuentesRSS;
-        }
-
-        #endregion
-
-        #region Propiedades
-
-        private bool EsAdmin
-        {
-            get
-            {
-                if (!mEsAdmin.HasValue)
-                {
-                    mEsAdmin = ProyectoSeleccionado.EsAdministradorUsuario(mControladorBase.UsuarioActual.UsuarioID);
-                }
-                return mEsAdmin.Value;
-            }
-        }
-
-        private RSSListadoRecursosViewModel PaginaModel
-        {
-            get
-            {
-                if (mPaginaModel == null)
-                {
-                    mPaginaModel = new RSSListadoRecursosViewModel();
-
-                    mPaginaModel.ListaFuentesRSS = CargarListaFuentesRSS();
-
-                    int numResultados = 0;
-                    mPaginaModel.NumResultados = numResultados;
-                    mPaginaModel.NumPage = mNumPagina;
-                }
-                return mPaginaModel;
-            }
-        }
-        #endregion
     }
+
+    /// <summary>
+    /// Publica los recursos de la lista pasada como parámetro
+    /// </summary>
+    /// <param name="pListaIDRecursos">Lista de identificadores de recursos</param>
+    private short PublicarRecursos(List<Guid> pListaIDRecursos)
+    {
+        short numPublicados = 0;
+        try
+        {
+            GestorDocumental gestDocumental = ControladorDocumentacion.CargaIncialDeBaseRecursos(new GestorDocumental(new DataWrapperDocumentacion(), mLoggingService, mEntityContext, mLoggerFactory.CreateLogger<GestorDocumental>(), mLoggerFactory), null, true, UsuarioActual.ProyectoID, UsuarioActual.UsuarioID, UsuarioActual.OrganizacionID);
+            gestDocumental.GestorIdentidades = IdentidadActual.GestorIdentidades;
+            ControladorIdentidades controladorIdentidades = new ControladorIdentidades(IdentidadActual.GestorIdentidades, mLoggingService, mEntityContext, mConfigService, mRedisCacheWrapper, mGnossCache, mEntityContextBASE, mVirtuosoAD, mHttpContextAccessor, mServicesUtilVirtuosoAndReplication, mLoggerFactory.CreateLogger<ControladorIdentidades>(), mLoggerFactory);
+            controladorIdentidades.CompletarCargaIdentidad(mControladorBase.UsuarioActual.IdentidadID);
+
+            Dictionary<Documento, List<Proyecto>> listaDocsParaTwitter = new Dictionary<Documento, List<Proyecto>>();
+            List<Proyecto> listaProyTwitter = new List<Proyecto>();
+            listaProyTwitter.Add(ProyectoSeleccionado);
+
+            if (ProyectoSeleccionado.FilaProyecto.TieneTwitter)
+            {
+                ControladorDocumentacion.EnviarEnlaceATwitterDeComunidad(IdentidadActual, listaDocsParaTwitter, BaseURLIdioma, UtilIdiomas, mAvailableServices);
+            }
+
+        }
+        catch (Exception)
+        {
+            numPublicados = -1;
+        }
+        return numPublicados;
+    }
+
+    /// <summary>
+    /// 
+    /// </summary>
+    /// <returns></returns>
+    public ActionResult Delete(Guid Fuente, bool SoloCompletos, string RecursosID)
+    {
+        return PartialView("_ResultadosRecursosRSS", PaginaModel);
+    }
+
+    private List<Guid> ObtenerIDsRecursos(string RecursosID)
+    {
+
+        string[] listaRecursos = RecursosID.Split(new char[] { ',' }, StringSplitOptions.RemoveEmptyEntries);
+        List<Guid> listaID = new List<Guid>();
+        foreach (string id in listaRecursos)
+        {
+            listaID.Add(new Guid(id));
+        }
+        return listaID;
+    }
+
+
+    private Dictionary<Guid, string> CargarListaFuentesRSS()
+    {
+        Dictionary<Guid, string> listaFuentesRSS = new Dictionary<Guid, string>();
+
+        //Es administrador y puede administrar todas
+        if (EsAdmin)
+        {
+            listaFuentesRSS.Add(Guid.Empty, UtilIdiomas.GetText("COMADMINFUENTES", "TODAS"));
+        }
+
+        return listaFuentesRSS;
+    }
+
+    #endregion
+
+    #region Propiedades
+
+    private bool EsAdmin
+    {
+        get
+        {
+            if (!mEsAdmin.HasValue)
+            {
+                mEsAdmin = ProyectoSeleccionado.EsAdministradorUsuario(mControladorBase.UsuarioActual.UsuarioID);
+            }
+            return mEsAdmin.Value;
+        }
+    }
+
+    private RSSListadoRecursosViewModel PaginaModel
+    {
+        get
+        {
+            if (mPaginaModel == null)
+            {
+                mPaginaModel = new RSSListadoRecursosViewModel();
+
+                mPaginaModel.ListaFuentesRSS = CargarListaFuentesRSS();
+
+                int numResultados = 0;
+                mPaginaModel.NumResultados = numResultados;
+                mPaginaModel.NumPage = mNumPagina;
+            }
+            return mPaginaModel;
+        }
+    }
+    #endregion
 }

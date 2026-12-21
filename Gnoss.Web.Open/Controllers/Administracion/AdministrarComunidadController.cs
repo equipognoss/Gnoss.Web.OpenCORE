@@ -19,65 +19,65 @@ using Microsoft.AspNetCore.Mvc.ViewEngines;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 
-namespace Es.Riam.Gnoss.Web.MVC.Controllers.Administracion
+namespace Es.Riam.Gnoss.Web.MVC.Controllers.Administracion;
+
+/// <summary>
+/// Controller de administrar comunidad
+/// </summary>
+public class AdministrarComunidadController : ControllerAdministrationWeb
 {
+    private ILogger mlogger;
+    private ILoggerFactory mLoggerFactory;
+
+    public AdministrarComunidadController(LoggingService loggingService, ConfigService configService, EntityContext entityContext, RedisCacheWrapper redisCacheWrapper, GnossCache gnossCache, VirtuosoAD virtuosoAD, IHttpContextAccessor httpContextAccessor, ICompositeViewEngine viewEngine, EntityContextBASE entityContextBASE, IWebHostEnvironment env, IUtilServicioIntegracionContinua utilServicioIntegracionContinua, IServicesUtilVirtuosoAndReplication servicesUtilVirtuosoAndReplication, IOAuth oAuth, IHostApplicationLifetime appLifetime, IAvailableServices availableServices, ILogger<AdministrarComunidadController> logger, ILoggerFactory loggerFactory)
+        : base(loggingService, configService, entityContext, redisCacheWrapper, gnossCache, virtuosoAD, httpContextAccessor, viewEngine, entityContextBASE, env, utilServicioIntegracionContinua, servicesUtilVirtuosoAndReplication, oAuth, appLifetime, availableServices, logger, loggerFactory)
+    {
+        mlogger = logger;
+        mLoggerFactory = loggerFactory;
+    }
+
     /// <summary>
-    /// Controller de administrar comunidad
+    /// Pagina principal donde se muestran todas las paginas de administración de la comunidad.
     /// </summary>
-    public class AdministrarComunidadController : ControllerAdministrationWeb
-	{
-        private ILogger mlogger;
-        private ILoggerFactory mLoggerFactory;
-        public AdministrarComunidadController(LoggingService loggingService, ConfigService configService, EntityContext entityContext, RedisCacheWrapper redisCacheWrapper, GnossCache gnossCache, VirtuosoAD virtuosoAD, IHttpContextAccessor httpContextAccessor, ICompositeViewEngine viewEngine, EntityContextBASE entityContextBASE, IWebHostEnvironment env, IUtilServicioIntegracionContinua utilServicioIntegracionContinua, IServicesUtilVirtuosoAndReplication servicesUtilVirtuosoAndReplication, IOAuth oAuth, IHostApplicationLifetime appLifetime, IAvailableServices availableServices, ILogger<AdministrarComunidadController> logger, ILoggerFactory loggerFactory)
-            : base(loggingService, configService, entityContext, redisCacheWrapper, gnossCache, virtuosoAD, httpContextAccessor, viewEngine, entityContextBASE, env, utilServicioIntegracionContinua, servicesUtilVirtuosoAndReplication, oAuth, appLifetime, availableServices, logger, loggerFactory)
+    /// <returns></returns>
+    public ActionResult Index()
+    {
+        EliminarPersonalizacionVistas();
+
+        PermisosPaginasAdministracionViewModel paginaModel = PermisosPaginasAdministracion;
+
+        if (paginaModel.EsAdministradorProyecto)
         {
-            mlogger = logger;
-            mLoggerFactory = loggerFactory;
+            return View(paginaModel);
         }
-        
-        /// <summary>
-        /// Pagina principal donde se muestran todas las paginas de administración de la comunidad.
-        /// </summary>
-        /// <returns></returns>
-        public ActionResult Index()
+        else
         {
-            EliminarPersonalizacionVistas();
+            ProyectoCN proyCN = new ProyectoCN(mEntityContext, mLoggingService, mConfigService, mServicesUtilVirtuosoAndReplication, mLoggerFactory.CreateLogger<ProyectoCN>(), mLoggerFactory);
 
-            PermisosPaginasAdministracionViewModel paginaModel = PermisosPaginasAdministracion;
+            bool esAdministradorMetaProyecto = proyCN.EsUsuarioAdministradorProyecto(mControladorBase.UsuarioActual.UsuarioID, ProyectoAD.MetaProyecto);
 
-            if (paginaModel.EsAdministradorProyecto)
+            if (esAdministradorMetaProyecto)
             {
-                return View(paginaModel);
+                //Redirigir a página AdministrarOpcionesMetaAdministrador
+                return Redirect(Comunidad.Url + "/" + UtilIdiomas.GetText("URLSEM", "ADMINMETAADMINOPTIONS"));
             }
             else
             {
-                ProyectoCN proyCN = new ProyectoCN(mEntityContext, mLoggingService, mConfigService, mServicesUtilVirtuosoAndReplication, mLoggerFactory.CreateLogger<ProyectoCN>(), mLoggerFactory);
-
-                bool esAdministradorMetaProyecto = proyCN.EsUsuarioAdministradorProyecto(mControladorBase.UsuarioActual.UsuarioID, ProyectoAD.MetaProyecto);
-
-                if (esAdministradorMetaProyecto)
-                {
-                    //Redirigir a página AdministrarOpcionesMetaAdministrador
-                    return Redirect(Comunidad.Url + "/" + UtilIdiomas.GetText("URLSEM", "ADMINMETAADMINOPTIONS"));
-                }
-                else
-                {
-                    //Redirigir home Proyecto
-                    return Redirect(Comunidad.Url);
-                }
+                //Redirigir home Proyecto
+                return Redirect(Comunidad.Url);
             }
         }
-
-        /// <summary>
-        /// Obtiene o establece si el usuario invitado puede ver esta página
-        /// </summary>
-        public override bool PaginaVisibleEnPrivada
-        {
-            get
-            {
-                return true;
-            }
-        }
-
     }
+
+    /// <summary>
+    /// Obtiene o establece si el usuario invitado puede ver esta página
+    /// </summary>
+    public override bool PaginaVisibleEnPrivada
+    {
+        get
+        {
+            return true;
+        }
+    }
+
 }

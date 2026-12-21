@@ -21,26 +21,26 @@ using Serilog.Core;
 using System;
 using System.Collections.Generic;
 
-namespace Es.Riam.Gnoss.Web.MVC.Controllers
+namespace Es.Riam.Gnoss.Web.MVC.Controllers;
+
+[TypeFilter(typeof(NoTrackingEntityFilter))]
+public class CookiesController : ControllerBaseWeb
 {
-    [TypeFilter(typeof(NoTrackingEntityFilter))]
-    public class CookiesController : ControllerBaseWeb
+    private ILogger mlogger;
+    private ILoggerFactory mLoggerFactory;
+
+    public CookiesController(LoggingService loggingService, ConfigService configService, EntityContext entityContext, RedisCacheWrapper redisCacheWrapper, GnossCache gnossCache, VirtuosoAD virtuosoAD, IHttpContextAccessor httpContextAccessor, ICompositeViewEngine viewEngine, EntityContextBASE entityContextBASE, IWebHostEnvironment env, IUtilServicioIntegracionContinua utilServicioIntegracionContinua, IServicesUtilVirtuosoAndReplication servicesUtilVirtuosoAndReplication, IOAuth oAuth, IHostApplicationLifetime appLifetime, IAvailableServices availableServices, ILogger<CookiesController> logger, ILoggerFactory loggerFactory)
+        : base(loggingService, configService, entityContext, redisCacheWrapper, gnossCache, virtuosoAD, httpContextAccessor, viewEngine, entityContextBASE, env, utilServicioIntegracionContinua, servicesUtilVirtuosoAndReplication, oAuth, appLifetime, availableServices, logger, loggerFactory)
     {
-        private ILogger mlogger;
-        private ILoggerFactory mLoggerFactory;
-        public CookiesController(LoggingService loggingService, ConfigService configService, EntityContext entityContext, RedisCacheWrapper redisCacheWrapper, GnossCache gnossCache, VirtuosoAD virtuosoAD, IHttpContextAccessor httpContextAccessor, ICompositeViewEngine viewEngine, EntityContextBASE entityContextBASE, IWebHostEnvironment env, IUtilServicioIntegracionContinua utilServicioIntegracionContinua, IServicesUtilVirtuosoAndReplication servicesUtilVirtuosoAndReplication, IOAuth oAuth, IHostApplicationLifetime appLifetime, IAvailableServices availableServices, ILogger<CookiesController> logger, ILoggerFactory loggerFactory)
-            : base(loggingService, configService, entityContext, redisCacheWrapper, gnossCache, virtuosoAD, httpContextAccessor, viewEngine, entityContextBASE, env,utilServicioIntegracionContinua, servicesUtilVirtuosoAndReplication, oAuth, appLifetime, availableServices, logger, loggerFactory)
-        {
-            mlogger = logger;
-            mLoggerFactory = loggerFactory;
-        }
-        /// <summary>
-        /// Indice
-        /// </summary>
-        /// <returns></returns>
-        public ActionResult Index()
-        {
-            return View();
-        }
+        mlogger = logger;
+        mLoggerFactory = loggerFactory;
+    }
+    /// <summary>
+    /// Indice
+    /// </summary>
+    /// <returns></returns>
+    public ActionResult Index()
+    {
+        return View();
     }
 }

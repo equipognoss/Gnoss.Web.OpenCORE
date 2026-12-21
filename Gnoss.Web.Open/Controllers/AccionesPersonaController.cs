@@ -30,146 +30,146 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 
-namespace Es.Riam.Gnoss.Web.MVC.Controllers
+namespace Es.Riam.Gnoss.Web.MVC.Controllers;
+
+public class AccionesPersonaController : ControllerBaseWeb
 {
-    public class AccionesPersonaController : ControllerBaseWeb
+    private IAvailableServices mAvailableServices;
+    private ILogger mlogger;
+    private ILoggerFactory mLoggerFactory;
+
+    public AccionesPersonaController(LoggingService loggingService, ConfigService configService, EntityContext entityContext, RedisCacheWrapper redisCacheWrapper, GnossCache gnossCache, VirtuosoAD virtuosoAD, IHttpContextAccessor httpContextAccessor, ICompositeViewEngine viewEngine, EntityContextBASE entityContextBASE, IWebHostEnvironment env, IUtilServicioIntegracionContinua utilServicioIntegracionContinua, IServicesUtilVirtuosoAndReplication servicesUtilVirtuosoAndReplication, IOAuth oAuth, IHostApplicationLifetime appLifetime, IAvailableServices availableServices, ILogger<AccionesPersonaController> logger, ILoggerFactory loggerFactory)
+        : base(loggingService, configService, entityContext, redisCacheWrapper, gnossCache, virtuosoAD, httpContextAccessor, viewEngine, entityContextBASE, env, utilServicioIntegracionContinua, servicesUtilVirtuosoAndReplication, oAuth, appLifetime, availableServices, logger, loggerFactory)
     {
-        private IAvailableServices mAvailableServices;
-        private ILogger mlogger;
-        private ILoggerFactory mLoggerFactory;
-        public AccionesPersonaController(LoggingService loggingService, ConfigService configService, EntityContext entityContext, RedisCacheWrapper redisCacheWrapper, GnossCache gnossCache, VirtuosoAD virtuosoAD, IHttpContextAccessor httpContextAccessor, ICompositeViewEngine viewEngine, EntityContextBASE entityContextBASE, IWebHostEnvironment env, IUtilServicioIntegracionContinua utilServicioIntegracionContinua, IServicesUtilVirtuosoAndReplication servicesUtilVirtuosoAndReplication, IOAuth oAuth, IHostApplicationLifetime appLifetime, IAvailableServices availableServices, ILogger<AccionesPersonaController> logger, ILoggerFactory loggerFactory)
-            : base(loggingService, configService, entityContext, redisCacheWrapper, gnossCache, virtuosoAD, httpContextAccessor, viewEngine, entityContextBASE, env, utilServicioIntegracionContinua, servicesUtilVirtuosoAndReplication, oAuth, appLifetime, availableServices,logger, loggerFactory)
+        mAvailableServices = availableServices;
+        mlogger = logger;
+        mLoggerFactory = loggerFactory;
+    }
+
+    // GET: AccionesPersona
+    public ActionResult Index()
+    {
+        UtilPermisos utilPermisos = new UtilPermisos(mEntityContext, mLoggingService, mConfigService, mLoggerFactory.CreateLogger<UtilPermisos>(), mLoggerFactory);
+        bool tienePermiso = false;
+        if (ProyectoSeleccionado.Clave.Equals(ProyectoAD.MetaProyecto))
         {
-            mAvailableServices = availableServices;
-            mlogger = logger;
-            mLoggerFactory = loggerFactory;
+            utilPermisos.UsuarioTienePermisoAdministracionEcosistema((ulong)PermisoEcosistema.AdministrarMiembrosEcosistema, mControladorBase.UsuarioActual.UsuarioID);
         }
-
-        // GET: AccionesPersona
-        public ActionResult Index()
+        else
         {
-			UtilPermisos utilPermisos = new UtilPermisos(mEntityContext, mLoggingService, mConfigService, mLoggerFactory.CreateLogger<UtilPermisos>(), mLoggerFactory);
-			bool tienePermiso = false;
-			if (ProyectoSeleccionado.Clave.Equals(ProyectoAD.MetaProyecto))
-			{
-				utilPermisos.UsuarioTienePermisoAdministracionEcosistema((ulong)PermisoEcosistema.AdministrarMiembrosEcosistema, mControladorBase.UsuarioActual.UsuarioID);
-			}
-			else
-			{
-				tienePermiso = utilPermisos.IdentidadTienePermiso((ulong)PermisoComunidad.GestionarMiembros, mControladorBase.IdentidadActual.Clave, IdentidadActual.IdentidadMyGNOSS.Clave, TipoDePermiso.Comunidad);
-			}
-			if (mControladorBase.ProyectoSeleccionado.EsAdministradorUsuario(mControladorBase.UsuarioActual.UsuarioID) || tienePermiso)
+            tienePermiso = utilPermisos.IdentidadTienePermiso((ulong)PermisoComunidad.GestionarMiembros, mControladorBase.IdentidadActual.Clave, IdentidadActual.IdentidadMyGNOSS.Clave, TipoDePermiso.Comunidad);
+        }
+        if (mControladorBase.ProyectoSeleccionado.EsAdministradorUsuario(mControladorBase.UsuarioActual.UsuarioID) || tienePermiso)
+        {
+            // Es administrador del proyecto, le mostramos las acciones de las personas
+            List<Guid> listaIdentidades = ObtenerPersonasDeRequest();
+
+            if (listaIdentidades.Count > 0)
             {
-                // Es administrador del proyecto, le mostramos las acciones de las personas
-                List<Guid> listaIdentidades = ObtenerPersonasDeRequest();
+                MultiViewResult result = new MultiViewResult(this, mViewEngine);
 
-                if (listaIdentidades.Count > 0)
-                {
-                    MultiViewResult result = new MultiViewResult(this, mViewEngine);
+                //Cargamos el modelo
+                ObtenerModelo(result, listaIdentidades, false);
 
-                    //Cargamos el modelo
-                    ObtenerModelo(result, listaIdentidades, false);
-
-                    return result;
-                }
+                return result;
             }
-
-            return new EmptyResult();
         }
 
-        public ActionResult CargaAdministracion()
+        return new EmptyResult();
+    }
+
+    public ActionResult CargaAdministracion()
+    {
+        UtilPermisos utilPermisos = new UtilPermisos(mEntityContext, mLoggingService, mConfigService, mLoggerFactory.CreateLogger<UtilPermisos>(), mLoggerFactory);
+        bool tienePermiso = false;
+        if (ProyectoSeleccionado.Clave.Equals(ProyectoAD.MetaProyecto))
         {
-			UtilPermisos utilPermisos = new UtilPermisos(mEntityContext, mLoggingService, mConfigService, mLoggerFactory.CreateLogger<UtilPermisos>(), mLoggerFactory);
-            bool tienePermiso = false;
-            if (ProyectoSeleccionado.Clave.Equals(ProyectoAD.MetaProyecto))
-            {
-				utilPermisos.UsuarioTienePermisoAdministracionEcosistema((ulong)PermisoEcosistema.AdministrarMiembrosEcosistema, mControladorBase.UsuarioActual.UsuarioID);
-			}
-            else
-            {
-				tienePermiso = utilPermisos.IdentidadTienePermiso((ulong)PermisoComunidad.GestionarMiembros, mControladorBase.IdentidadActual.Clave, IdentidadActual.IdentidadMyGNOSS.Clave, TipoDePermiso.Comunidad);
-			}
-            if (mControladorBase.ProyectoSeleccionado.EsAdministradorUsuario(mControladorBase.UsuarioActual.UsuarioID) || tienePermiso)
-            {
-                // Es administrador del proyecto, le mostramos las acciones de las personas
-                List<Guid> listaIdentidades = ObtenerPersonasDeRequest();
+            utilPermisos.UsuarioTienePermisoAdministracionEcosistema((ulong)PermisoEcosistema.AdministrarMiembrosEcosistema, mControladorBase.UsuarioActual.UsuarioID);
+        }
+        else
+        {
+            tienePermiso = utilPermisos.IdentidadTienePermiso((ulong)PermisoComunidad.GestionarMiembros, mControladorBase.IdentidadActual.Clave, IdentidadActual.IdentidadMyGNOSS.Clave, TipoDePermiso.Comunidad);
+        }
+        if (mControladorBase.ProyectoSeleccionado.EsAdministradorUsuario(mControladorBase.UsuarioActual.UsuarioID) || tienePermiso)
+        {
+            // Es administrador del proyecto, le mostramos las acciones de las personas
+            List<Guid> listaIdentidades = ObtenerPersonasDeRequest();
 
-                if (listaIdentidades.Count > 0)
-                {
-                    MultiViewResult result = new MultiViewResult(this, mViewEngine);
+            if (listaIdentidades.Count > 0)
+            {
+                MultiViewResult result = new MultiViewResult(this, mViewEngine);
 
-                    //Cargamos el modelo
-                    ObtenerModelo(result, listaIdentidades, true);
+                //Cargamos el modelo
+                ObtenerModelo(result, listaIdentidades, true);
 
-                    return result;
-                }
+                return result;
             }
-
-            return new EmptyResult();
         }
 
-        private List<Guid> ObtenerPersonasDeRequest()
+        return new EmptyResult();
+    }
+
+    private List<Guid> ObtenerPersonasDeRequest()
+    {
+        string personas = RequestParams("listaRecursos");
+        List<Guid> listaIdentidades = new List<Guid>();
+
+        if (!string.IsNullOrEmpty(personas))
         {
-            string personas = RequestParams("listaRecursos");
-            List<Guid> listaIdentidades = new List<Guid>();
+            string[] listaPersonas = personas.Split(new string[] { "," }, StringSplitOptions.RemoveEmptyEntries);
 
-            if (!string.IsNullOrEmpty(personas))
+            if (listaPersonas.Length > 0)
             {
-                string[] listaPersonas = personas.Split(new string[] { "," }, StringSplitOptions.RemoveEmptyEntries);
-
-                if (listaPersonas.Length > 0)
+                foreach (string control in listaPersonas)
                 {
-                    foreach (string control in listaPersonas)
+                    string[] args = control.Split('_');
+
+                    Guid identidadId = new Guid(args[1]);
+
+                    if (!listaIdentidades.Contains(identidadId))
                     {
-                        string[] args = control.Split('_');
-
-                        Guid identidadId = new Guid(args[1]);
-
-                        if (!listaIdentidades.Contains(identidadId))
-                        {
-                            listaIdentidades.Add(identidadId);
-                        }
+                        listaIdentidades.Add(identidadId);
                     }
                 }
             }
-
-            return listaIdentidades;
         }
 
-        private void ObtenerModelo(MultiViewResult pResult, List<Guid> pListaIdentidades, bool pEsAdministracion)
+        return listaIdentidades;
+    }
+
+    private void ObtenerModelo(MultiViewResult pResult, List<Guid> pListaIdentidades, bool pEsAdministracion)
+    {
+        IdentidadCN identidadCN = new IdentidadCN(mEntityContext, mLoggingService, mConfigService, mServicesUtilVirtuosoAndReplication, mLoggerFactory.CreateLogger<IdentidadCN>(), mLoggerFactory);
+        PersonaCN personaCN = new PersonaCN(mEntityContext, mLoggingService, mConfigService, mServicesUtilVirtuosoAndReplication, mLoggerFactory.CreateLogger<PersonaCN>(), mLoggerFactory);
+        UsuarioCN usuarioCN = new UsuarioCN(mEntityContext, mLoggingService, mConfigService, mServicesUtilVirtuosoAndReplication, mLoggerFactory.CreateLogger<UsuarioCN>(), mLoggerFactory);
+
+        GestionPersonas gestorPersonas = new GestionPersonas(personaCN.ObtenerPersonasPorIdentidad(pListaIdentidades), mLoggingService, mEntityContext);
+
+        List<Guid> listaUsuariosID = gestorPersonas.ListaPersonas.Values.Select(persona => persona.UsuarioID).ToList();
+
+        gestorPersonas.GestorUsuarios = new GestionUsuarios(usuarioCN.ObtenerUsuariosCompletosPorID(listaUsuariosID), mLoggingService, mEntityContext, mConfigService, mLoggerFactory.CreateLogger<GestionUsuarios>(), mLoggerFactory);
+
+        GestionIdentidades gestorIdentidades = new GestionIdentidades(identidadCN.ObtenerIdentidadesPorID(pListaIdentidades, false), gestorPersonas, gestorPersonas.GestorUsuarios, null, mLoggingService, mEntityContext, mConfigService, mServicesUtilVirtuosoAndReplication, mLoggerFactory.CreateLogger<GestionIdentidades>(), mLoggerFactory);
+
+        List<Guid> listaOrganizaciones = gestorIdentidades.ListaIdentidades.Values.Where(identidad => identidad.EsOrganizacion).Select(identidad => identidad.OrganizacionID.Value).ToList();
+
+        if (listaOrganizaciones.Count > 0)
         {
-            IdentidadCN identidadCN = new IdentidadCN(mEntityContext, mLoggingService, mConfigService, mServicesUtilVirtuosoAndReplication, mLoggerFactory.CreateLogger<IdentidadCN>(), mLoggerFactory);
-            PersonaCN personaCN = new PersonaCN(mEntityContext, mLoggingService, mConfigService, mServicesUtilVirtuosoAndReplication, mLoggerFactory.CreateLogger<PersonaCN>(), mLoggerFactory);
-            UsuarioCN usuarioCN = new UsuarioCN(mEntityContext, mLoggingService, mConfigService, mServicesUtilVirtuosoAndReplication, mLoggerFactory.CreateLogger<UsuarioCN>(), mLoggerFactory);
+            OrganizacionCN orgCN = new OrganizacionCN(mEntityContext, mLoggingService, mConfigService, mServicesUtilVirtuosoAndReplication, mLoggerFactory.CreateLogger<OrganizacionCN>(), mLoggerFactory);
+            gestorIdentidades.GestorOrganizaciones = new GestionOrganizaciones(orgCN.ObtenerOrganizacionesDeIdentidadesCargadas(gestorIdentidades.DataWrapperIdentidad), mLoggingService, mEntityContext);
+        }
 
-            GestionPersonas gestorPersonas = new GestionPersonas(personaCN.ObtenerPersonasPorIdentidad(pListaIdentidades), mLoggingService, mEntityContext);
-
-            List<Guid> listaUsuariosID = gestorPersonas.ListaPersonas.Values.Select(persona => persona.UsuarioID).ToList();
-
-            gestorPersonas.GestorUsuarios = new GestionUsuarios(usuarioCN.ObtenerUsuariosCompletosPorID(listaUsuariosID), mLoggingService, mEntityContext, mConfigService, mLoggerFactory.CreateLogger<GestionUsuarios>(), mLoggerFactory);
-
-            GestionIdentidades gestorIdentidades = new GestionIdentidades(identidadCN.ObtenerIdentidadesPorID(pListaIdentidades, false), gestorPersonas, gestorPersonas.GestorUsuarios, null, mLoggingService, mEntityContext, mConfigService, mServicesUtilVirtuosoAndReplication, mLoggerFactory.CreateLogger<GestionIdentidades>(), mLoggerFactory);
-
-            List<Guid> listaOrganizaciones = gestorIdentidades.ListaIdentidades.Values.Where(identidad => identidad.EsOrganizacion).Select(identidad => identidad.OrganizacionID.Value).ToList();
-
-            if (listaOrganizaciones.Count > 0)
+        FichaPerfilController fichaPerfilController = new FichaPerfilController(mLoggingService, mConfigService, mEntityContext, mRedisCacheWrapper, mGnossCache, mVirtuosoAD, mHttpContextAccessor, mViewEngine, mEntityContextBASE, mEnv, mUtilServicioIntegracionContinua, mServicesUtilVirtuosoAndReplication, mOAuth, _appLifetime, mAvailableServices, mLoggerFactory.CreateLogger<FichaPerfilController>(), mLoggerFactory);
+        foreach (Guid identidadID in gestorIdentidades.ListaIdentidades.Keys)
+        {
+            ProfileModel perfil = fichaPerfilController.ObtenerFichaIdentidadModelDeIdentidad(gestorIdentidades.ListaIdentidades[identidadID]);
+            if (pEsAdministracion)
             {
-                OrganizacionCN orgCN = new OrganizacionCN(mEntityContext, mLoggingService, mConfigService, mServicesUtilVirtuosoAndReplication, mLoggerFactory.CreateLogger<OrganizacionCN>(), mLoggerFactory);
-                gestorIdentidades.GestorOrganizaciones = new GestionOrganizaciones(orgCN.ObtenerOrganizacionesDeIdentidadesCargadas(gestorIdentidades.DataWrapperIdentidad), mLoggingService, mEntityContext);
+                pResult.AddView("../Shared/ControlesMVC/_AccionesPerfilAdmin", "AccionesRecursoListado_" + identidadID + "_" + ProyectoSeleccionado.Clave, perfil);
             }
-
-            FichaPerfilController fichaPerfilController = new FichaPerfilController(mLoggingService, mConfigService, mEntityContext, mRedisCacheWrapper, mGnossCache, mVirtuosoAD, mHttpContextAccessor, mViewEngine, mEntityContextBASE, mEnv, mUtilServicioIntegracionContinua, mServicesUtilVirtuosoAndReplication, mOAuth, _appLifetime, mAvailableServices, mLoggerFactory.CreateLogger<FichaPerfilController>(), mLoggerFactory);
-            foreach (Guid identidadID in gestorIdentidades.ListaIdentidades.Keys)
+            else
             {
-                ProfileModel perfil = fichaPerfilController.ObtenerFichaIdentidadModelDeIdentidad(gestorIdentidades.ListaIdentidades[identidadID]);
-                if (pEsAdministracion)
-                {
-                    pResult.AddView("../Shared/ControlesMVC/_AccionesPerfilAdmin", "AccionesRecursoListado_" + identidadID + "_" + ProyectoSeleccionado.Clave, perfil);
-                }
-                else
-                {
-                    pResult.AddView("../Shared/ControlesMVC/_AccionesPerfil", "AccionesRecursoListado_" + identidadID + "_" + ProyectoSeleccionado.Clave, perfil);
-                }
+                pResult.AddView("../Shared/ControlesMVC/_AccionesPerfil", "AccionesRecursoListado_" + identidadID + "_" + ProyectoSeleccionado.Clave, perfil);
             }
         }
     }

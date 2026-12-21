@@ -1,13 +1,12 @@
 ﻿using Microsoft.AspNetCore.Mvc;
 
-namespace Es.Riam.Gnoss.Web.MVC.Controllers
+namespace Es.Riam.Gnoss.Web.MVC.Controllers;
+
+public class EditarPerfilNotificacionController : Controller
 {
-    public class EditarPerfilNotificacionController : Controller
+    // GET: EditarPerfilNotificacion
+    public ActionResult Index()
     {
-        // GET: EditarPerfilNotificacion
-        public ActionResult Index()
-        {
-            return View();
-        }
+        return View();
     }
 }

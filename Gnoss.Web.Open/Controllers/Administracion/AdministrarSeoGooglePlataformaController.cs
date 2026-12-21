@@ -25,185 +25,186 @@ using System;
 using System.Linq;
 using System.Web;
 
-namespace Es.Riam.Gnoss.Web.MVC.Controllers.Administracion
+namespace Es.Riam.Gnoss.Web.MVC.Controllers.Administracion;
+
+/// <summary>
+/// 
+/// </summary>
+public class AdministrarSeoGooglePlataformaController : ControllerAdministrationWeb
 {
+    private AdministrarSeoGooglePlataformaViewModel mPaginaModel = null;
+    private bool mConfigDeParametroAplicacion = false;
+    private string mMetaRobots = "all";
+    private ILogger mlogger;
+    private ILoggerFactory mLoggerFactory;
+
+    public AdministrarSeoGooglePlataformaController(LoggingService loggingService, ConfigService configService, EntityContext entityContext, RedisCacheWrapper redisCacheWrapper, GnossCache gnossCache, VirtuosoAD virtuosoAD, IHttpContextAccessor httpContextAccessor, ICompositeViewEngine viewEngine, EntityContextBASE entityContextBASE, IWebHostEnvironment env, IUtilServicioIntegracionContinua utilServicioIntegracionContinua, IServicesUtilVirtuosoAndReplication servicesUtilVirtuosoAndReplication, IOAuth oAuth, IHostApplicationLifetime appLifetime, IAvailableServices availableServices, ILogger<AdministrarSeoGooglePlataformaController> logger, ILoggerFactory loggerFactory)
+       : base(loggingService, configService, entityContext, redisCacheWrapper, gnossCache, virtuosoAD, httpContextAccessor, viewEngine, entityContextBASE, env, utilServicioIntegracionContinua, servicesUtilVirtuosoAndReplication, oAuth, appLifetime, availableServices, logger, loggerFactory)
+    {
+        mlogger = logger;
+        mLoggerFactory = loggerFactory;
+    }
     /// <summary>
-    /// 
+    /// Index
     /// </summary>
-    public class AdministrarSeoGooglePlataformaController : ControllerAdministrationWeb
-	{
-        private AdministrarSeoGooglePlataformaViewModel mPaginaModel = null;
-        private bool mConfigDeParametroAplicacion = false;
-        private string mMetaRobots = "all";
-        private ILogger mlogger;
-        private ILoggerFactory mLoggerFactory;
-        public AdministrarSeoGooglePlataformaController(LoggingService loggingService, ConfigService configService, EntityContext entityContext, RedisCacheWrapper redisCacheWrapper, GnossCache gnossCache, VirtuosoAD virtuosoAD, IHttpContextAccessor httpContextAccessor, ICompositeViewEngine viewEngine, EntityContextBASE entityContextBASE, IWebHostEnvironment env,IUtilServicioIntegracionContinua utilServicioIntegracionContinua, IServicesUtilVirtuosoAndReplication servicesUtilVirtuosoAndReplication, IOAuth oAuth, IHostApplicationLifetime appLifetime, IAvailableServices availableServices, ILogger<AdministrarSeoGooglePlataformaController> logger, ILoggerFactory loggerFactory)
-           : base(loggingService, configService, entityContext, redisCacheWrapper, gnossCache, virtuosoAD, httpContextAccessor, viewEngine, entityContextBASE, env,utilServicioIntegracionContinua, servicesUtilVirtuosoAndReplication, oAuth, appLifetime, availableServices, logger, loggerFactory)
+    /// <returns>ActionResult</returns>
+    [HttpGet]
+    [TypeFilter(typeof(UsuarioLogueadoAttribute), Arguments = new object[] { RolesUsuario.AdministradorMetaProyecto })]
+    public ActionResult Index()
+    {
+        EliminarPersonalizacionVistas();
+        CargarPermisosAdministracionComunidadEnViewBag();
+
+        // Añadir clase para el body del Layout
+        ViewBag.BodyClassPestanya = "";
+        ViewBag.ActiveSection = AdministracionSeccionesDevTools.SeccionesDevTools.Configuracion;
+        ViewBag.ActiveSubSection = AdministracionSeccionesDevTools.SubSeccionesDevTools.Configuracion_SEO;
+        // Establecer el título para el header de DevTools
+        ViewBag.HeaderParentTitle = UtilIdiomas.GetText("DEVTOOLS", "CONFIGURACION");
+        ViewBag.HeaderTitle = UtilIdiomas.GetText("DEVTOOLS", "POSICIONAMIENTOYANALITICA");
+
+        return View(PaginaModel);
+    }
+
+    /// <summary>
+    /// Guardar
+    /// </summary>
+    /// <returns>ActionResult</returns>
+    [HttpPost]
+    [TypeFilter(typeof(UsuarioLogueadoAttribute), Arguments = new object[] { RolesUsuario.AdministradorMetaProyecto })]
+    [TypeFilter(typeof(LimitarPeticionesAdministracion), Arguments = new object[] { 30, 120, 15 })]
+    public ActionResult Guardar(AdministrarSeoGooglePlataformaViewModel pParametros)
+    {
+        GuardarLogAuditoria();
+        ControladorSeoGoogle contrSeoGoogle = new ControladorSeoGoogle(ProyectoSeleccionado, mEntityContext, mLoggingService, mRedisCacheWrapper, mConfigService, mVirtuosoAD, mHttpContextAccessor, mServicesUtilVirtuosoAndReplication, mLoggerFactory.CreateLogger<ControladorSeoGoogle>(), mLoggerFactory);
+
+        pParametros.CodigoGoogleAnalytics = HttpUtility.UrlDecode(pParametros.CodigoGoogleAnalytics);
+        pParametros.ScriptGoogleAnalytics = HttpUtility.UrlDecode(pParametros.ScriptGoogleAnalytics);
+
+        ProyectoAD proyAD = new ProyectoAD(mLoggingService, mEntityContext, mConfigService, mServicesUtilVirtuosoAndReplication, mLoggerFactory.CreateLogger<ProyectoAD>(), mLoggerFactory);
+        bool transaccionIniciada = false;
+
+        try
         {
-            mlogger = logger;
-            mLoggerFactory = loggerFactory;
-        }
-        /// <summary>
-        /// Index
-        /// </summary>
-        /// <returns>ActionResult</returns>
-        [HttpGet]
-        [TypeFilter(typeof(UsuarioLogueadoAttribute), Arguments = new object[] { RolesUsuario.AdministradorMetaProyecto })]
-        public ActionResult Index()
-        {
-            EliminarPersonalizacionVistas();
-            CargarPermisosAdministracionComunidadEnViewBag();
+            mEntityContext.NoConfirmarTransacciones = true;
+            transaccionIniciada = proyAD.IniciarTransaccion(true);
 
-            // Añadir clase para el body del Layout
-            ViewBag.BodyClassPestanya = "";
-            ViewBag.ActiveSection = AdministracionSeccionesDevTools.SeccionesDevTools.Configuracion;
-            ViewBag.ActiveSubSection = AdministracionSeccionesDevTools.SubSeccionesDevTools.Configuracion_SEO;
-            // Establecer el título para el header de DevTools
-            ViewBag.HeaderParentTitle = UtilIdiomas.GetText("DEVTOOLS", "CONFIGURACION");
-            ViewBag.HeaderTitle = UtilIdiomas.GetText("DEVTOOLS", "POSICIONAMIENTOYANALITICA");
+            contrSeoGoogle.GuardarConfiguracionSeoGooglePlataforma(pParametros);
 
-            return View(PaginaModel);
-        }
-
-        /// <summary>
-        /// Guardar
-        /// </summary>
-        /// <returns>ActionResult</returns>
-        [HttpPost]
-        [TypeFilter(typeof(UsuarioLogueadoAttribute), Arguments = new object[] { RolesUsuario.AdministradorMetaProyecto })]
-        [TypeFilter(typeof(LimitarPeticionesAdministracion), Arguments = new object[] { 30, 120, 15 })]
-        public ActionResult Guardar(AdministrarSeoGooglePlataformaViewModel pParametros)
-        {
-            GuardarLogAuditoria();
-            ControladorSeoGoogle contrSeoGoogle = new ControladorSeoGoogle(ProyectoSeleccionado, mEntityContext, mLoggingService, mRedisCacheWrapper, mConfigService, mVirtuosoAD, mHttpContextAccessor, mServicesUtilVirtuosoAndReplication, mLoggerFactory.CreateLogger<ControladorSeoGoogle>(), mLoggerFactory);
-
-            pParametros.CodigoGoogleAnalytics = HttpUtility.UrlDecode(pParametros.CodigoGoogleAnalytics);
-            pParametros.ScriptGoogleAnalytics = HttpUtility.UrlDecode(pParametros.ScriptGoogleAnalytics);
-
-            ProyectoAD proyAD = new ProyectoAD(mLoggingService, mEntityContext, mConfigService, mServicesUtilVirtuosoAndReplication, mLoggerFactory.CreateLogger<ProyectoAD>(), mLoggerFactory);
-            bool transaccionIniciada = false;
-
-            try
+            if (transaccionIniciada)
             {
-                mEntityContext.NoConfirmarTransacciones = true;
-                transaccionIniciada = proyAD.IniciarTransaccion(true);
-
-                contrSeoGoogle.GuardarConfiguracionSeoGooglePlataforma(pParametros);
-
-                if (transaccionIniciada)
-                {
-                    mEntityContext.TerminarTransaccionesPendientes(true);
-                }
-            }
-            catch (Exception ex)
-            {
-                if (transaccionIniciada)
-                {
-                    proyAD.TerminarTransaccion(false);
-                }
-
-                return GnossResultERROR(ex.Message);
-            }
-            contrSeoGoogle.InvalidarCaches();
-            return GnossResultOK();
-        }
-
-        private AdministrarSeoGooglePlataformaViewModel PaginaModel
-        {
-            get
-            {
-
-                if (mPaginaModel == null)
-                {
-                    mPaginaModel = new AdministrarSeoGooglePlataformaViewModel();
-
-                    mPaginaModel.RobotsBusqueda = RobotsComunidad;
-                    mPaginaModel.ConfiguracionEnParametroAplicacion = mConfigDeParametroAplicacion;
-                    mPaginaModel.RobotsEnConfig = mConfigService.ObtenerRobots();
-                    mPaginaModel.CodigoGoogleAnalytics = CodigoGoogleAnalytics;
-                    mPaginaModel.ScriptGoogleAnalytics = ScriptGoogleAnalytics;
-                    mPaginaModel.ScriptPorDefecto = ScriptPorDefecto;
-
-                }
-                return mPaginaModel;
+                mEntityContext.TerminarTransaccionesPendientes(true);
             }
         }
-
-        private string RobotsComunidad
+        catch (Exception ex)
         {
-            get
+            if (transaccionIniciada)
             {
-                mConfigDeParametroAplicacion = false;
-                
-                ParametroAplicacion parametroAplicacion = GestorParametroAplicacion.ParametroAplicacion.Where(parametro => parametro.Parametro.Equals(ParametroAD.RobotsComunidad)).FirstOrDefault();
-                if (parametroAplicacion != null)
-                {
-                    mConfigDeParametroAplicacion = true;
-                    mMetaRobots = parametroAplicacion.Valor;
-                    return mMetaRobots;
-                }
+                proyAD.TerminarTransaccion(false);
+            }
 
-                string metaRobots = mConfigService.ObtenerRobots();
-                if (!string.IsNullOrEmpty(metaRobots))
-                {
-                    mMetaRobots = metaRobots;
-                    return mMetaRobots;
-                }
+            return GnossResultERROR(ex.Message);
+        }
+        contrSeoGoogle.InvalidarCaches();
+        return GnossResultOK();
+    }
 
-                if (ProyectoMetaRobotsRows != null && ProyectoMetaRobotsRows.Any(filaMetaRobots => filaMetaRobots.Tipo.Equals((short)TipoPaginaMetaRobots.Pagina)))
-                {
-                    return ProyectoMetaRobotsRows.FirstOrDefault(filaMetaRobots => filaMetaRobots.Tipo.Equals((short)TipoPaginaMetaRobots.Pagina)).Content;
-                }
+    private AdministrarSeoGooglePlataformaViewModel PaginaModel
+    {
+        get
+        {
+
+            if (mPaginaModel == null)
+            {
+                mPaginaModel = new AdministrarSeoGooglePlataformaViewModel();
+
+                mPaginaModel.RobotsBusqueda = RobotsComunidad;
+                mPaginaModel.ConfiguracionEnParametroAplicacion = mConfigDeParametroAplicacion;
+                mPaginaModel.RobotsEnConfig = mConfigService.ObtenerRobots();
+                mPaginaModel.CodigoGoogleAnalytics = CodigoGoogleAnalytics;
+                mPaginaModel.ScriptGoogleAnalytics = ScriptGoogleAnalytics;
+                mPaginaModel.ScriptPorDefecto = ScriptPorDefecto;
+
+            }
+            return mPaginaModel;
+        }
+    }
+
+    private string RobotsComunidad
+    {
+        get
+        {
+            mConfigDeParametroAplicacion = false;
+
+            ParametroAplicacion parametroAplicacion = GestorParametroAplicacion.ParametroAplicacion.Where(parametro => parametro.Parametro.Equals(ParametroAD.RobotsComunidad)).FirstOrDefault();
+            if (parametroAplicacion != null)
+            {
+                mConfigDeParametroAplicacion = true;
+                mMetaRobots = parametroAplicacion.Valor;
                 return mMetaRobots;
             }
-            set
+
+            string metaRobots = mConfigService.ObtenerRobots();
+            if (!string.IsNullOrEmpty(metaRobots))
             {
-                mMetaRobots = value;
+                mMetaRobots = metaRobots;
+                return mMetaRobots;
             }
-        }
 
-        private string CodigoGoogleAnalytics
-        {
-            get
+            if (ProyectoMetaRobotsRows != null && ProyectoMetaRobotsRows.Any(filaMetaRobots => filaMetaRobots.Tipo.Equals((short)TipoPaginaMetaRobots.Pagina)))
             {
-                //comprobar si esta en ParametroAplicacion
-                ParametroAplicacion busqueda = GestorParametroAplicacion.ParametroAplicacion.Where(parametro => parametro.Parametro.Equals("CodigoGoogleAnalytics")).FirstOrDefault();
-                if (busqueda != null)
-                {
-                    return busqueda.Valor;
-                }
-                return "";
+                return ProyectoMetaRobotsRows.FirstOrDefault(filaMetaRobots => filaMetaRobots.Tipo.Equals((short)TipoPaginaMetaRobots.Pagina)).Content;
             }
+            return mMetaRobots;
         }
 
-        private string ScriptGoogleAnalytics
+        set
         {
-            get
+            mMetaRobots = value;
+        }
+    }
+
+    private string CodigoGoogleAnalytics
+    {
+        get
+        {
+            //comprobar si esta en ParametroAplicacion
+            ParametroAplicacion busqueda = GestorParametroAplicacion.ParametroAplicacion.Where(parametro => parametro.Parametro.Equals("CodigoGoogleAnalytics")).FirstOrDefault();
+            if (busqueda != null)
             {
-                //comprobar si esta en ParametroAplicacion
-                ParametroAplicacion busqueda = GestorParametroAplicacion.ParametroAplicacion.Where(parametro => parametro.Parametro.Equals("ScriptGoogleAnalytics")).FirstOrDefault();
-
-                if (busqueda != null)
-                {
-                    return busqueda.Valor;
-                }
-                return "";
+                return busqueda.Valor;
             }
+            return "";
         }
+    }
 
-        private string ScriptPorDefecto
+    private string ScriptGoogleAnalytics
+    {
+        get
         {
-            get
+            //comprobar si esta en ParametroAplicacion
+            ParametroAplicacion busqueda = GestorParametroAplicacion.ParametroAplicacion.Where(parametro => parametro.Parametro.Equals("ScriptGoogleAnalytics")).FirstOrDefault();
+
+            if (busqueda != null)
             {
-                string mScript = "var peticionGARetenida = false; (function(i,s,o,g,r,a,m){i['GoogleAnalyticsObject']=r;i[r]=i[r]||function(){(i[r].q = i[r].q ||[]).push(arguments)},i [r].l=1*new Date(); a=s.createElement(o),m=s.getElementsByTagName(o)[0];a.async=1;a.src=g;m.parentNode.insertBefore(a, m)})(window, document,'script','https://www.google-analytics.com/analytics.js','ga'); ga('create', '@@codigoga@@', 'auto'); var cname = \"cookieAviso.\" + document.location.host.replace(\"www.\",\"\"); var name = cname + \"=\"; var ca = document.cookie.split(';'); var valor=\"\"; for (var i = 0; i < ca.length; i++){var c = ca[i]; while (c.charAt(0) == ' '){c = c.substring(1);}if (c.indexOf(name) == 0){valor=c.substring(name.length, c.length);}} if (valor.toLowerCase() == \"3gv3jeLqUkVdjqrfSUK0MA%3d%3d\".toLowerCase()){ga('send', 'pageview');}else{peticionGARetenida = true;}; ";
-                return mScript;
+                return busqueda.Valor;
             }
+            return "";
         }
+    }
 
-        private void InvalidarCachesParametroAplicacion()
+    private string ScriptPorDefecto
+    {
+        get
         {
-            ParametroAplicacionCL parametroAplicacionCL = new ParametroAplicacionCL(mEntityContext, mLoggingService, mRedisCacheWrapper, mConfigService, mServicesUtilVirtuosoAndReplication, mLoggerFactory.CreateLogger<ParametroAplicacionCL>(), mLoggerFactory);
-            parametroAplicacionCL.InvalidarCacheParametrosAplicacion();
+            string mScript = "var peticionGARetenida = false; (function(i,s,o,g,r,a,m){i['GoogleAnalyticsObject']=r;i[r]=i[r]||function(){(i[r].q = i[r].q ||[]).push(arguments)},i [r].l=1*new Date(); a=s.createElement(o),m=s.getElementsByTagName(o)[0];a.async=1;a.src=g;m.parentNode.insertBefore(a, m)})(window, document,'script','https://www.google-analytics.com/analytics.js','ga'); ga('create', '@@codigoga@@', 'auto'); var cname = \"cookieAviso.\" + document.location.host.replace(\"www.\",\"\"); var name = cname + \"=\"; var ca = document.cookie.split(';'); var valor=\"\"; for (var i = 0; i < ca.length; i++){var c = ca[i]; while (c.charAt(0) == ' '){c = c.substring(1);}if (c.indexOf(name) == 0){valor=c.substring(name.length, c.length);}} if (valor.toLowerCase() == \"3gv3jeLqUkVdjqrfSUK0MA%3d%3d\".toLowerCase()){ga('send', 'pageview');}else{peticionGARetenida = true;}; ";
+            return mScript;
         }
+    }
+
+    private void InvalidarCachesParametroAplicacion()
+    {
+        ParametroAplicacionCL parametroAplicacionCL = new ParametroAplicacionCL(mEntityContext, mLoggingService, mRedisCacheWrapper, mConfigService, mServicesUtilVirtuosoAndReplication, mLoggerFactory.CreateLogger<ParametroAplicacionCL>(), mLoggerFactory);
+        parametroAplicacionCL.InvalidarCacheParametrosAplicacion();
     }
 }

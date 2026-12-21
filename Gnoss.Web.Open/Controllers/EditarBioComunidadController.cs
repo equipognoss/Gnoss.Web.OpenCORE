@@ -25,51 +25,51 @@ using Serilog.Core;
 using System;
 using System.Collections.Generic;
 
-namespace Es.Riam.Gnoss.Web.MVC.Controllers
+namespace Es.Riam.Gnoss.Web.MVC.Controllers;
+
+public class EditarBioComunidadController : ControllerBaseWeb
 {
-    public class EditarBioComunidadController : ControllerBaseWeb
+    private ILogger mlogger;
+    private ILoggerFactory mLoggerFactory;
+
+    public EditarBioComunidadController(LoggingService loggingService, ConfigService configService, EntityContext entityContext, RedisCacheWrapper redisCacheWrapper, GnossCache gnossCache, VirtuosoAD virtuosoAD, IHttpContextAccessor httpContextAccessor, ICompositeViewEngine viewEngine, EntityContextBASE entityContextBASE, IWebHostEnvironment env, IUtilServicioIntegracionContinua utilServicioIntegracionContinua, IServicesUtilVirtuosoAndReplication servicesUtilVirtuosoAndReplication, IOAuth oAuth, IHostApplicationLifetime appLifetime, IAvailableServices availableServices, ILogger<EditarBioComunidadController> logger, ILoggerFactory loggerFactory)
+        : base(loggingService, configService, entityContext, redisCacheWrapper, gnossCache, virtuosoAD, httpContextAccessor, viewEngine, entityContextBASE, env, utilServicioIntegracionContinua, servicesUtilVirtuosoAndReplication, oAuth, appLifetime, availableServices, logger, loggerFactory)
     {
-        private ILogger mlogger;
-        private ILoggerFactory mLoggerFactory;
-        public EditarBioComunidadController(LoggingService loggingService, ConfigService configService, EntityContext entityContext, RedisCacheWrapper redisCacheWrapper, GnossCache gnossCache, VirtuosoAD virtuosoAD, IHttpContextAccessor httpContextAccessor, ICompositeViewEngine viewEngine, EntityContextBASE entityContextBASE, IWebHostEnvironment env, IUtilServicioIntegracionContinua utilServicioIntegracionContinua, IServicesUtilVirtuosoAndReplication servicesUtilVirtuosoAndReplication, IOAuth oAuth, IHostApplicationLifetime appLifetime, IAvailableServices availableServices, ILogger<EditarBioComunidadController> logger, ILoggerFactory loggerFactory)
-            : base(loggingService, configService, entityContext, redisCacheWrapper, gnossCache, virtuosoAD, httpContextAccessor, viewEngine, entityContextBASE, env,utilServicioIntegracionContinua, servicesUtilVirtuosoAndReplication, oAuth, appLifetime, availableServices,logger,loggerFactory)
-        {
-            mlogger = logger;
-            mLoggerFactory = loggerFactory;
-        }
+        mlogger = logger;
+        mLoggerFactory = loggerFactory;
+    }
 
-        [HttpPost]
-        public ActionResult Index(Guid CvSelected)
-        {
-            IdentidadActual.FilaIdentidad.CurriculumID = CvSelected;
+    [HttpPost]
+    public ActionResult Index(Guid CvSelected)
+    {
+        IdentidadActual.FilaIdentidad.CurriculumID = CvSelected;
 
-            IdentidadCN identidadCN = new IdentidadCN(mEntityContext, mLoggingService, mConfigService, mServicesUtilVirtuosoAndReplication, mLoggerFactory.CreateLogger<IdentidadCN>(), mLoggerFactory);
-            identidadCN.ActualizaIdentidades();
-            identidadCN.Dispose();
+        IdentidadCN identidadCN = new IdentidadCN(mEntityContext, mLoggingService, mConfigService, mServicesUtilVirtuosoAndReplication, mLoggerFactory.CreateLogger<IdentidadCN>(), mLoggerFactory);
+        identidadCN.ActualizaIdentidades();
+        identidadCN.Dispose();
 
-            ControladorPersonas controladorPersonas = new ControladorPersonas(mLoggingService, mEntityContext, mConfigService, mRedisCacheWrapper, mGnossCache, mEntityContextBASE, mVirtuosoAD, mHttpContextAccessor, mServicesUtilVirtuosoAndReplication, mLoggerFactory.CreateLogger<ControladorPersonas>(), mLoggerFactory);            
-            controladorPersonas.ActualizarModeloBaseSimple(IdentidadActual, ProyectoSeleccionado.Clave, UrlIntragnoss);
+        ControladorPersonas controladorPersonas = new ControladorPersonas(mLoggingService, mEntityContext, mConfigService, mRedisCacheWrapper, mGnossCache, mEntityContextBASE, mVirtuosoAD, mHttpContextAccessor, mServicesUtilVirtuosoAndReplication, mLoggerFactory.CreateLogger<ControladorPersonas>(), mLoggerFactory);
+        controladorPersonas.ActualizarModeloBaseSimple(IdentidadActual, ProyectoSeleccionado.Clave, UrlIntragnoss);
 
-            IdentidadCL identidadCL = new IdentidadCL(mEntityContext, mLoggingService, mRedisCacheWrapper, mConfigService, mServicesUtilVirtuosoAndReplication, mLoggerFactory.CreateLogger<IdentidadCL>(), mLoggerFactory);
-            identidadCL.EliminarCacheGestorIdentidadActual(UsuarioActual.UsuarioID, UsuarioActual.IdentidadID, UsuarioActual.PersonaID);
-            identidadCL.Dispose();
+        IdentidadCL identidadCL = new IdentidadCL(mEntityContext, mLoggingService, mRedisCacheWrapper, mConfigService, mServicesUtilVirtuosoAndReplication, mLoggerFactory.CreateLogger<IdentidadCL>(), mLoggerFactory);
+        identidadCL.EliminarCacheGestorIdentidadActual(UsuarioActual.UsuarioID, UsuarioActual.IdentidadID, UsuarioActual.PersonaID);
+        identidadCL.Dispose();
 
-            EditCvCommunityModel paginaModel = new EditCvCommunityModel();
+        EditCvCommunityModel paginaModel = new EditCvCommunityModel();
 
-            paginaModel.CvList = new Dictionary<Guid, string>();
+        paginaModel.CvList = new Dictionary<Guid, string>();
 
-            paginaModel.CvSelected = CvSelected;
+        paginaModel.CvSelected = CvSelected;
 
-            return View(paginaModel);
-        }
+        return View(paginaModel);
+    }
 
-        public ActionResult Index()
-        {
-            EditCvCommunityModel paginaModel = new EditCvCommunityModel();
+    public ActionResult Index()
+    {
+        EditCvCommunityModel paginaModel = new EditCvCommunityModel();
 
-            paginaModel.CvList = new Dictionary<Guid, string>();
+        paginaModel.CvList = new Dictionary<Guid, string>();
 
-            return View(paginaModel);
-        }
+        return View(paginaModel);
     }
 }

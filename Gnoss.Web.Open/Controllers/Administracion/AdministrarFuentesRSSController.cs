@@ -20,145 +20,159 @@ using Serilog.Core;
 using System;
 using System.Collections.Generic;
 
-namespace Es.Riam.Gnoss.Web.MVC.Controllers.Administracion
+namespace Es.Riam.Gnoss.Web.MVC.Controllers.Administracion;
+
+
+/// <summary>
+/// 
+/// </summary>
+public class FuenteViewModel
 {
+    /// <summary>
+    /// 
+    /// </summary>
+    public Guid Key { get; set; }
 
     /// <summary>
     /// 
     /// </summary>
-    public class FuenteViewModel
+    public string Nombre { get; set; }
+
+    /// <summary>
+    /// 
+    /// </summary>
+    public string Url { get; set; }
+
+    /// <summary>
+    /// 
+    /// </summary>
+    public string User { get; set; }
+
+    /// <summary>
+    /// 
+    /// </summary>
+    public string Password { get; set; }
+
+    /// <summary>
+    /// 
+    /// </summary>
+    public short Perioicidad { get; set; }
+
+    /// <summary>
+    /// 
+    /// </summary>
+    public short NumPerioicidad { get; set; }
+
+    /// <summary>
+    /// 
+    /// </summary>
+    public Dictionary<Guid, string> Editores { get; set; }
+
+    /// <summary>
+    /// 
+    /// </summary>
+    public string Tags { get; set; }
+
+    /// <summary>
+    /// 
+    /// </summary>
+    public bool TagsDeCategorias { get; set; }
+
+    /// <summary>
+    /// 
+    /// </summary>
+    public bool TagsDeTitulo { get; set; }
+
+    /// <summary>
+    /// 
+    /// </summary>
+    public ThesaurusEditorModel Tesauro { get; set; }
+
+    /// <summary>
+    /// 
+    /// </summary>
+    public List<Guid> CategoriasSeleccionadas { get; set; }
+
+    /// <summary>
+    /// 
+    /// </summary>
+    public bool Compartir { get; set; }
+
+    /// <summary>
+    /// 
+    /// </summary>
+    public bool ObtenerResumen { get; set; }
+}
+
+/// <summary>
+/// 
+/// </summary>
+public class AdministrarFuentesRSSController : ControllerAdministrationWeb
+{
+    private ILogger mlogger;
+    private ILoggerFactory mLoggerFactory;
+
+    public AdministrarFuentesRSSController(LoggingService loggingService, ConfigService configService, EntityContext entityContext, RedisCacheWrapper redisCacheWrapper, GnossCache gnossCache, VirtuosoAD virtuosoAD, IHttpContextAccessor httpContextAccessor, ICompositeViewEngine viewEngine, EntityContextBASE entityContextBASE, IWebHostEnvironment env, IUtilServicioIntegracionContinua utilServicioIntegracionContinua, IServicesUtilVirtuosoAndReplication servicesUtilVirtuosoAndReplication, IOAuth oAuth, IHostApplicationLifetime appLifetime, IAvailableServices availableServices, ILogger<AdministrarFuentesRSSController> logger, ILoggerFactory loggerFactory)
+        : base(loggingService, configService, entityContext, redisCacheWrapper, gnossCache, virtuosoAD, httpContextAccessor, viewEngine, entityContextBASE, env, utilServicioIntegracionContinua, servicesUtilVirtuosoAndReplication, oAuth, appLifetime, availableServices, logger, loggerFactory)
     {
-        /// <summary>
-        /// 
-        /// </summary>
-        public Guid Key { get; set; }
-        /// <summary>
-        /// 
-        /// </summary>
-        public string Nombre { get; set; }
-        /// <summary>
-        /// 
-        /// </summary>
-        public string Url { get; set; }
-        /// <summary>
-        /// 
-        /// </summary>
-        public string User { get; set; }
-        /// <summary>
-        /// 
-        /// </summary>
-        public string Password { get; set; }
-        /// <summary>
-        /// 
-        /// </summary>
-        public short Perioicidad { get; set; }
-        /// <summary>
-        /// 
-        /// </summary>
-        public short NumPerioicidad { get; set; }
-        /// <summary>
-        /// 
-        /// </summary>
-        public Dictionary<Guid, string> Editores{ get; set; }
-        /// <summary>
-        /// 
-        /// </summary>
-        public string Tags { get; set; }
-        /// <summary>
-        /// 
-        /// </summary>
-        public bool TagsDeCategorias { get; set; }
-        /// <summary>
-        /// 
-        /// </summary>
-        public bool TagsDeTitulo { get; set; }
-        /// <summary>
-        /// 
-        /// </summary>
-        public ThesaurusEditorModel Tesauro { get; set; }
-        /// <summary>
-        /// 
-        /// </summary>
-        public List<Guid> CategoriasSeleccionadas{ get; set; }
-        /// <summary>
-        /// 
-        /// </summary>
-        public bool Compartir { get; set; }
-        /// <summary>
-        /// 
-        /// </summary>
-        public bool ObtenerResumen { get; set; }
+        mlogger = logger;
+        mLoggerFactory = loggerFactory;
     }
 
     /// <summary>
     /// 
     /// </summary>
-    public class AdministrarFuentesRSSController : ControllerAdministrationWeb
-	{
-        private ILogger mlogger;
-        private ILoggerFactory mLoggerFactory;
-        public AdministrarFuentesRSSController(LoggingService loggingService, ConfigService configService, EntityContext entityContext, RedisCacheWrapper redisCacheWrapper, GnossCache gnossCache, VirtuosoAD virtuosoAD, IHttpContextAccessor httpContextAccessor, ICompositeViewEngine viewEngine, EntityContextBASE entityContextBASE, IWebHostEnvironment env, IUtilServicioIntegracionContinua utilServicioIntegracionContinua, IServicesUtilVirtuosoAndReplication servicesUtilVirtuosoAndReplication, IOAuth oAuth, IHostApplicationLifetime appLifetime, IAvailableServices availableServices, ILogger<AdministrarFuentesRSSController> logger, ILoggerFactory loggerFactory)
-            : base(loggingService, configService, entityContext, redisCacheWrapper, gnossCache, virtuosoAD, httpContextAccessor, viewEngine, entityContextBASE, env, utilServicioIntegracionContinua, servicesUtilVirtuosoAndReplication, oAuth, appLifetime, availableServices, logger, loggerFactory)
-        {
-            mlogger = logger;
-            mLoggerFactory = loggerFactory;
-        }
+    [HttpGet]
+    [TypeFilter(typeof(UsuarioLogueadoAttribute), Arguments = new object[] { RolesUsuario.AdministradorComunidad })]
+    public ActionResult Index()
+    {
+        EliminarPersonalizacionVistas();
+        CargarPermisosAdministracionComunidadEnViewBag();
 
-        /// <summary>
-        /// 
-        /// </summary>
-        [HttpGet]
-        [TypeFilter(typeof(UsuarioLogueadoAttribute), Arguments = new object[] { RolesUsuario.AdministradorComunidad })]
-        public ActionResult Index()
-        {
-            EliminarPersonalizacionVistas();
-            CargarPermisosAdministracionComunidadEnViewBag();
+        List<FuenteViewModel> listaFuentes = new List<FuenteViewModel>();
 
-            List<FuenteViewModel>  listaFuentes = new List<FuenteViewModel>();
-
-            return View(listaFuentes);
-        }
-
-
-        /// <summary>
-        /// 
-        /// </summary>
-        [HttpGet]
-        [TypeFilter(typeof(UsuarioLogueadoAttribute), Arguments = new object[] { RolesUsuario.AdministradorComunidad })]
-        public ActionResult New()
-        {
-            EliminarPersonalizacionVistas();
-            CargarPermisosAdministracionComunidadEnViewBag();
-
-            return View();
-        } 
-
-        /// <summary>
-        /// 
-        /// </summary>
-        [HttpPost]
-        [TypeFilter(typeof(UsuarioLogueadoAttribute), Arguments = new object[] { RolesUsuario.AdministradorComunidad })]
-        public ActionResult Validar(string url, string user, string password)
-        {
-            EliminarPersonalizacionVistas();
-            CargarPermisosAdministracionComunidadEnViewBag();
-
-            FuenteViewModel fuente = new FuenteViewModel();
-            fuente.Key = Guid.Empty;
-            fuente.Url = url;
-
-            fuente.NumPerioicidad = 1;
-
-            fuente.Editores = new Dictionary<Guid, string>();
-
-            fuente.Tesauro = new ThesaurusEditorModel();
-            fuente.Tesauro.ThesaurusCategories = Comunidad.Categories;
-            //ComprobarCategoriasDeshabilitadas(GestorDocumental.GestorTesauro);
-
-            fuente.Tesauro.SelectedCategories = new List<Guid>();
-
-            return PartialView("_PanelEdicion", fuente);
-        }
-
+        return View(listaFuentes);
     }
+
+
+    /// <summary>
+    /// 
+    /// </summary>
+    [HttpGet]
+    [TypeFilter(typeof(UsuarioLogueadoAttribute), Arguments = new object[] { RolesUsuario.AdministradorComunidad })]
+    public ActionResult New()
+    {
+        EliminarPersonalizacionVistas();
+        CargarPermisosAdministracionComunidadEnViewBag();
+
+        return View();
+    }
+
+    /// <summary>
+    /// 
+    /// </summary>
+    [HttpPost]
+    [TypeFilter(typeof(UsuarioLogueadoAttribute), Arguments = new object[] { RolesUsuario.AdministradorComunidad })]
+    public ActionResult Validar(string url, string user, string password)
+    {
+        EliminarPersonalizacionVistas();
+        CargarPermisosAdministracionComunidadEnViewBag();
+
+        FuenteViewModel fuente = new FuenteViewModel();
+        fuente.Key = Guid.Empty;
+        fuente.Url = url;
+
+        fuente.NumPerioicidad = 1;
+
+        fuente.Editores = new Dictionary<Guid, string>();
+
+        fuente.Tesauro = new ThesaurusEditorModel();
+        fuente.Tesauro.ThesaurusCategories = Comunidad.Categories;
+        //ComprobarCategoriasDeshabilitadas(GestorDocumental.GestorTesauro);
+
+        fuente.Tesauro.SelectedCategories = new List<Guid>();
+
+        return PartialView("_PanelEdicion", fuente);
+    }
+
 }

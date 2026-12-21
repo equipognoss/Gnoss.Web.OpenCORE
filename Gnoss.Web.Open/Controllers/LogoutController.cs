@@ -29,199 +29,201 @@ using Microsoft.Extensions.Logging;
 using Serilog.Core;
 using System;
 
-namespace Es.Riam.Gnoss.Web.MVC.Controllers
-{
-    /// <summary>
-    /// Modelo de la pagina de logout
-    /// </summary>
-    public partial class LogoutModel
-    {
-        public string UrlLogo { get; set; }
-        public string NombreComunidad { get; set; }
-        public bool ShowPowered { get; set; }
+namespace Es.Riam.Gnoss.Web.MVC.Controllers;
 
-        public string UrlIframe { get; set; }
-        public string UrlRedirect { get; set; }
+/// <summary>
+/// Modelo de la pagina de logout
+/// </summary>
+public partial class LogoutModel
+{
+    public string UrlLogo { get; set; }
+
+    public string NombreComunidad { get; set; }
+
+    public bool ShowPowered { get; set; }
+
+    public string UrlIframe { get; set; }
+
+    public string UrlRedirect { get; set; }
+}
+
+[TypeFilter(typeof(NoTrackingEntityFilter))]
+[CabecerasCsp]
+public class LogoutController : ControllerBaseWeb
+{
+    private ILogger mlogger;
+    private ILoggerFactory mLoggerFactory;
+
+    public LogoutController(LoggingService loggingService, ConfigService configService, EntityContext entityContext, RedisCacheWrapper redisCacheWrapper, GnossCache gnossCache, VirtuosoAD virtuosoAD, IHttpContextAccessor httpContextAccessor, ICompositeViewEngine viewEngine, EntityContextBASE entityContextBASE, IWebHostEnvironment env, IUtilServicioIntegracionContinua utilServicioIntegracionContinua, IServicesUtilVirtuosoAndReplication servicesUtilVirtuosoAndReplication, IOAuth oAuth, IHostApplicationLifetime appLifetime, IAvailableServices availableServices, ILogger<LogoutController> logger, ILoggerFactory loggerFactory)
+        : base(loggingService, configService, entityContext, redisCacheWrapper, gnossCache, virtuosoAD, httpContextAccessor, viewEngine, entityContextBASE, env, utilServicioIntegracionContinua, servicesUtilVirtuosoAndReplication, oAuth, appLifetime, availableServices, logger, loggerFactory)
+    {
+        mlogger = logger;
+        mLoggerFactory = loggerFactory;
     }
 
-    [TypeFilter(typeof(NoTrackingEntityFilter))]
-    [CabecerasCsp]
-    public class LogoutController : ControllerBaseWeb
+    /// <summary>
+    /// Obtiene o establece si el usuario invitado puede ver esta página
+    /// </summary>
+    public override bool PaginaVisibleEnPrivada
     {
-        private ILogger mlogger;
-        private ILoggerFactory mLoggerFactory;
-
-        public LogoutController(LoggingService loggingService, ConfigService configService, EntityContext entityContext, RedisCacheWrapper redisCacheWrapper, GnossCache gnossCache, VirtuosoAD virtuosoAD, IHttpContextAccessor httpContextAccessor, ICompositeViewEngine viewEngine, EntityContextBASE entityContextBASE, IWebHostEnvironment env, IUtilServicioIntegracionContinua utilServicioIntegracionContinua, IServicesUtilVirtuosoAndReplication servicesUtilVirtuosoAndReplication, IOAuth oAuth, IHostApplicationLifetime appLifetime, IAvailableServices availableServices, ILogger<LogoutController> logger, ILoggerFactory loggerFactory)
-            : base(loggingService, configService, entityContext, redisCacheWrapper, gnossCache, virtuosoAD, httpContextAccessor, viewEngine, entityContextBASE, env, utilServicioIntegracionContinua, servicesUtilVirtuosoAndReplication, oAuth, appLifetime, availableServices,logger,loggerFactory)
+        get
         {
-            mlogger = logger;
-            mLoggerFactory = loggerFactory;
+            return true;
+        }
+    }
+
+    public ActionResult Index()
+    {
+        HttpContext.Response.Headers.Add("p3p", "CP=\"IDC DSP COR ADM DEVi TAIi PSA PSD IVAi IVDi CONi HIS OUR IND CNT\"");
+
+        //Elimino del servicio de login la cookie actual para que no vuelva a loguearle
+
+        string urlLogo = "";
+        string nombre = "GNOSS";
+        bool showPowered = false;
+
+        if (EsGnossOrganiza)
+        {
+            urlLogo = $"/{UtilArchivos.ContentImagenes}/{UtilArchivos.ContentImagenesProyectos}/{mControladorBase.ProyectoConexion.ToString().ToLower()}.png";
         }
 
-        /// <summary>
-        /// Obtiene o establece si el usuario invitado puede ver esta página
-        /// </summary>
-        public override bool PaginaVisibleEnPrivada
+        Guid proyectoid = ProyectoAD.MetaProyecto;
+
+        if (!ProyectoPrincipalUnico.Equals(ProyectoAD.MetaProyecto))
         {
-            get
-            {
-                return true;
-            }
+            proyectoid = ProyectoPrincipalUnico;
+        }
+        else if (!mControladorBase.ProyectoPrincipal.Equals(ProyectoAD.MetaProyecto))
+        {
+            proyectoid = mControladorBase.ProyectoPrincipal;
+        }
+        else if (ProyectoConexionID.HasValue && !ProyectoConexionID.Equals(ProyectoAD.MetaProyecto))
+        {
+            proyectoid = ProyectoConexionID.Value;
         }
 
-        public ActionResult Index()
+        if (!proyectoid.Equals(ProyectoAD.MetaProyecto))
         {
-            HttpContext.Response.Headers.Add("p3p", "CP=\"IDC DSP COR ADM DEVi TAIi PSA PSD IVAi IVDi CONi HIS OUR IND CNT\"");
+            ParametroGeneral filaParametroGeneral = mControladorBase.ObtenerFilaParametrosGeneralesDeProyecto(proyectoid).ListaParametroGeneral[0];
 
-            //Elimino del servicio de login la cookie actual para que no vuelva a loguearle
-
-            string urlLogo = "";
-            string nombre = "GNOSS";
-            bool showPowered = false;
-
-            if (EsGnossOrganiza)
+            if (filaParametroGeneral.VersionFotoImagenSupGrande != null)
             {
-                urlLogo = $"/{UtilArchivos.ContentImagenes}/{UtilArchivos.ContentImagenesProyectos}/{mControladorBase.ProyectoConexion.ToString().ToLower()}.png";
+                urlLogo = $"/{UtilArchivos.ContentImagenes}/{UtilArchivos.ContentImagenesProyectos}/{proyectoid.ToString().ToLower()}.png?v={filaParametroGeneral.VersionFotoImagenSupGrande}";
+                showPowered = true;
             }
 
-            Guid proyectoid = ProyectoAD.MetaProyecto;
+            ProyectoCL proyCL = new ProyectoCL(mEntityContext, mLoggingService, mRedisCacheWrapper, mConfigService, mVirtuosoAD, mServicesUtilVirtuosoAndReplication, mLoggerFactory.CreateLogger<ProyectoCL>(), mLoggerFactory);
+            nombre = proyCL.ObtenerNombreDeProyectoID(proyectoid);
+        }
 
-            if (!ProyectoPrincipalUnico.Equals(ProyectoAD.MetaProyecto))
-            {
-                proyectoid = ProyectoPrincipalUnico;
-            }
-            else if (!mControladorBase.ProyectoPrincipal.Equals(ProyectoAD.MetaProyecto))
-            {
-                proyectoid = mControladorBase.ProyectoPrincipal;
-            }
-            else if (ProyectoConexionID.HasValue && !ProyectoConexionID.Equals(ProyectoAD.MetaProyecto))
-            {
-                proyectoid = ProyectoConexionID.Value;
-            }
+        GnossIdentity usuario = Session.Get<GnossIdentity>("Usuario");
+        if (usuario != null && !usuario.EsUsuarioInvitado)
+        {
+            IdentidadCL identCL = new IdentidadCL(mEntityContext, mLoggingService, mRedisCacheWrapper, mConfigService, mServicesUtilVirtuosoAndReplication, mLoggerFactory.CreateLogger<IdentidadCL>(), mLoggerFactory);
+            identCL.EliminarCacheGestorTodasIdentidadesUsuario(usuario.UsuarioID, usuario.PersonaID);
+            identCL.EliminarCacheIdentidadActualUsuario(usuario.UsuarioID);
+        }
 
-            if (!proyectoid.Equals(ProyectoAD.MetaProyecto))
-            {
-                ParametroGeneral filaParametroGeneral = mControladorBase.ObtenerFilaParametrosGeneralesDeProyecto(proyectoid).ListaParametroGeneral[0];
+        string query = $"?dominio={BaseURL}&eliminar=true&proyecto={ProyectoSeleccionado.Clave}&idioma={IdiomaUsuario}";
 
-                if (filaParametroGeneral.VersionFotoImagenSupGrande != null)
-                {
-                    urlLogo = $"/{UtilArchivos.ContentImagenes}/{UtilArchivos.ContentImagenesProyectos}/{proyectoid.ToString().ToLower()}.png?v={filaParametroGeneral.VersionFotoImagenSupGrande}";
-                    showPowered = true;
-                }
+        ParametroAplicacion busqueda = ParametrosAplicacionDS.Find(parametro => parametro.Parametro.Equals(TiposParametrosAplicacion.LoginUnicoPorUsuario));
+        bool loginUnicoPorUsuario = busqueda != null && busqueda.Valor.Equals("1");
 
-                ProyectoCL proyCL = new ProyectoCL(mEntityContext, mLoggingService, mRedisCacheWrapper, mConfigService, mVirtuosoAD, mServicesUtilVirtuosoAndReplication, mLoggerFactory.CreateLogger<ProyectoCL>(), mLoggerFactory);
-                nombre = proyCL.ObtenerNombreDeProyectoID(proyectoid);
-            }
+        if (loginUnicoPorUsuario && usuario != null)
+        {
+            mGnossCache.InvalidarDeCache($"{ControladorBase.SESION_UNICA_POR_USUARIO}_List_{usuario.UsuarioID}", true);
+        }
 
-            GnossIdentity usuario = Session.Get<GnossIdentity>("Usuario");
-            if (usuario != null && !usuario.EsUsuarioInvitado)
-            {
-                IdentidadCL identCL = new IdentidadCL(mEntityContext, mLoggingService, mRedisCacheWrapper, mConfigService, mServicesUtilVirtuosoAndReplication, mLoggerFactory.CreateLogger<IdentidadCL>(), mLoggerFactory);
-                identCL.EliminarCacheGestorTodasIdentidadesUsuario(usuario.UsuarioID, usuario.PersonaID);
-                identCL.EliminarCacheIdentidadActualUsuario(usuario.UsuarioID);
-            }
+        Session.Clear();
 
-            string query = $"?dominio={BaseURL}&eliminar=true&proyecto={ProyectoSeleccionado.Clave}&idioma={IdiomaUsuario}";
+        //Elimino las cookies
+        mControladorBase.ExpirarCookies(ExisteNombrePoliticaCookiesMetaproyecto, NombrePoliticaCookiesMetaproyecto, usuario);
+
+        LogoutModel paginaModel = new LogoutModel();
+        paginaModel.UrlLogo = urlLogo;
+        paginaModel.NombreComunidad = nombre;
+        paginaModel.ShowPowered = showPowered;
+
+        paginaModel.UrlIframe = $"{mControladorBase.UrlServicioLogin}/eliminarCookie{query}";
+        paginaModel.UrlRedirect = UrlRedireccion;
+
+        return View(paginaModel);
+    }
+
+
+    public ActionResult EliminarSesion()
+    {
+        //Elimino del servicio de login la cookie actual para que no vuelva a loguearle
+        if (Request.Query.ContainsKey("token"))
+        {
+            Guid usuarioIDToken = Guid.Parse(Session.Get(Request.Query["token"]).ToString());
 
             ParametroAplicacion busqueda = ParametrosAplicacionDS.Find(parametro => parametro.Parametro.Equals(TiposParametrosAplicacion.LoginUnicoPorUsuario));
+
             bool loginUnicoPorUsuario = busqueda != null && busqueda.Valor.Equals("1");
 
-            if (loginUnicoPorUsuario && usuario != null)
+            if (loginUnicoPorUsuario)
             {
-                mGnossCache.InvalidarDeCache($"{ControladorBase.SESION_UNICA_POR_USUARIO}_List_{usuario.UsuarioID}", true);
+                mGnossCache.InvalidarDeCache($"{ControladorBase.SESION_UNICA_POR_USUARIO}_List_{usuarioIDToken}", true);
             }
 
             Session.Clear();
-
-            //Elimino las cookies
-            mControladorBase.ExpirarCookies(ExisteNombrePoliticaCookiesMetaproyecto, NombrePoliticaCookiesMetaproyecto, usuario);
-
-            LogoutModel paginaModel = new LogoutModel();
-            paginaModel.UrlLogo = urlLogo;
-            paginaModel.NombreComunidad = nombre;
-            paginaModel.ShowPowered = showPowered;
-
-            paginaModel.UrlIframe = $"{mControladorBase.UrlServicioLogin}/eliminarCookie{query}";
-            paginaModel.UrlRedirect = UrlRedireccion;
-
-            return View(paginaModel);
         }
+        string url = $"{mControladorBase.UrlsSemanticas.ObtenerURLComunidad(UtilIdiomas, BaseURLIdioma, NombreCortoProyectoConexion)}/{UtilIdiomas.GetText("URLSEM", "LOGIN")}?eliminarsesion=true";
+        return Redirect(url);
+    }
 
+    #region Propiedades
 
-        public ActionResult EliminarSesion()
+    private string UrlRedireccion
+    {
+        get
         {
-            //Elimino del servicio de login la cookie actual para que no vuelva a loguearle
-            if (Request.Query.ContainsKey("token"))
+            string url = "";
+
+            if (!mControladorBase.ProyectoPrincipal.Equals(ProyectoAD.MetaProyecto))
             {
-                Guid usuarioIDToken = Guid.Parse(Session.Get(Request.Query["token"]).ToString());
-
-                ParametroAplicacion busqueda = ParametrosAplicacionDS.Find(parametro => parametro.Parametro.Equals(TiposParametrosAplicacion.LoginUnicoPorUsuario));
-
-                bool loginUnicoPorUsuario = busqueda != null && busqueda.Valor.Equals("1");
-
-                if (loginUnicoPorUsuario)
-                {
-                    mGnossCache.InvalidarDeCache($"{ControladorBase.SESION_UNICA_POR_USUARIO}_List_{usuarioIDToken}", true);
-                }
-
-                Session.Clear();
+                url = mControladorBase.UrlsSemanticas.ObtenerURLComunidad(UtilIdiomas, BaseURLIdioma, NombreCortoProyectoPrincipal);
             }
-            string url = $"{mControladorBase.UrlsSemanticas.ObtenerURLComunidad(UtilIdiomas, BaseURLIdioma, NombreCortoProyectoConexion)}/{UtilIdiomas.GetText("URLSEM", "LOGIN")}?eliminarsesion=true";
-            return Redirect(url);
-        }
-
-        #region Propiedades
-
-        private string UrlRedireccion
-        {
-            get
+            else if (ProyectoConexionID.HasValue && !ProyectoConexionID.Value.Equals(ProyectoAD.MetaProyecto))
             {
-                string url = "";
-
-                if (!mControladorBase.ProyectoPrincipal.Equals(ProyectoAD.MetaProyecto))
+                url = mControladorBase.UrlsSemanticas.ObtenerURLComunidad(UtilIdiomas, BaseURLIdioma, NombreCortoProyectoConexion);
+            }
+            else
+            {
+                if (string.IsNullOrEmpty(RequestParams("redirect")))
                 {
-                    url = mControladorBase.UrlsSemanticas.ObtenerURLComunidad(UtilIdiomas, BaseURLIdioma, NombreCortoProyectoPrincipal);
-                }
-                else if (ProyectoConexionID.HasValue && !ProyectoConexionID.Value.Equals(ProyectoAD.MetaProyecto))
-                {
-                    url = mControladorBase.UrlsSemanticas.ObtenerURLComunidad(UtilIdiomas, BaseURLIdioma, NombreCortoProyectoConexion);
-                }
-                else
-                {
-                    if (string.IsNullOrEmpty(RequestParams("redirect")))
+                    string urlPaginaPresentadion = mConfigService.ObtenerUrlPaginaPresentacion();
+                    if (!string.IsNullOrEmpty(urlPaginaPresentadion))
                     {
-                        string urlPaginaPresentadion = mConfigService.ObtenerUrlPaginaPresentacion();
-                        if (!string.IsNullOrEmpty(urlPaginaPresentadion))
-                        {
-                            url = ProyectoSeleccionado.UrlPropia(IdiomaUsuario);
-                        }
-                        else if (!ProyectoSeleccionado.Clave.Equals(ProyectoAD.MetaProyecto))
-                        {
-                            url = mControladorBase.UrlsSemanticas.ObtenerURLComunidad(UtilIdiomas, BaseURLIdioma, ProyectoSeleccionado.NombreCorto);
-                        }
-                        else
-                        {
-                            url = $"{BaseURLIdioma}/{UtilIdiomas.GetText("URLSEM", "HOME")}";
-                        }
+                        url = ProyectoSeleccionado.UrlPropia(IdiomaUsuario);
+                    }
+                    else if (!ProyectoSeleccionado.Clave.Equals(ProyectoAD.MetaProyecto))
+                    {
+                        url = mControladorBase.UrlsSemanticas.ObtenerURLComunidad(UtilIdiomas, BaseURLIdioma, ProyectoSeleccionado.NombreCorto);
                     }
                     else
                     {
-                        url = $"{BaseURLIdioma}/{RequestParams("redirect")}";
+                        url = $"{BaseURLIdioma}/{UtilIdiomas.GetText("URLSEM", "HOME")}";
                     }
                 }
-
-                return url;
+                else
+                {
+                    url = $"{BaseURLIdioma}/{RequestParams("redirect")}";
+                }
             }
-        }
 
-        public string DominoAplicacionIdioma
-        {
-            get
-            {
-                return mControladorBase.DominoAplicacionConHTTP + IdiomaUsuarioDistintoPorDefecto;
-            }
+            return url;
         }
-
-        #endregion
     }
+
+    public string DominoAplicacionIdioma
+    {
+        get
+        {
+            return mControladorBase.DominoAplicacionConHTTP + IdiomaUsuarioDistintoPorDefecto;
+        }
+    }
+
+    #endregion
 }

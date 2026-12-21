@@ -23,60 +23,60 @@ using Microsoft.Extensions.Logging;
 using Serilog.Core;
 using System.Linq;
 
-namespace Es.Riam.Gnoss.Web.MVC.Controllers
+namespace Es.Riam.Gnoss.Web.MVC.Controllers;
+
+[TypeFilter(typeof(NoTrackingEntityFilter))]
+public class PoliticaPrivacidadController : ControllerBaseWeb
 {
-    [TypeFilter(typeof(NoTrackingEntityFilter))]
-    public class PoliticaPrivacidadController : ControllerBaseWeb
+    private ILogger mlogger;
+    private ILoggerFactory mLoggerFactory;
+
+    public PoliticaPrivacidadController(LoggingService loggingService, ConfigService configService, EntityContext entityContext, RedisCacheWrapper redisCacheWrapper, GnossCache gnossCache, VirtuosoAD virtuosoAD, IHttpContextAccessor httpContextAccessor, ICompositeViewEngine viewEngine, EntityContextBASE entityContextBASE, IWebHostEnvironment env, IUtilServicioIntegracionContinua utilServicioIntegracionContinua, IServicesUtilVirtuosoAndReplication servicesUtilVirtuosoAndReplication, IOAuth oAuth, IHostApplicationLifetime appLifetime, IAvailableServices availableServices, ILogger<PoliticaPrivacidadController> logger, ILoggerFactory loggerFactory)
+        : base(loggingService, configService, entityContext, redisCacheWrapper, gnossCache, virtuosoAD, httpContextAccessor, viewEngine, entityContextBASE, env, utilServicioIntegracionContinua, servicesUtilVirtuosoAndReplication, oAuth, appLifetime, availableServices, logger, loggerFactory)
     {
-        private ILogger mlogger;
-        private ILoggerFactory mLoggerFactory;
-        public PoliticaPrivacidadController(LoggingService loggingService, ConfigService configService, EntityContext entityContext, RedisCacheWrapper redisCacheWrapper, GnossCache gnossCache, VirtuosoAD virtuosoAD, IHttpContextAccessor httpContextAccessor, ICompositeViewEngine viewEngine, EntityContextBASE entityContextBASE, IWebHostEnvironment env, IUtilServicioIntegracionContinua utilServicioIntegracionContinua, IServicesUtilVirtuosoAndReplication servicesUtilVirtuosoAndReplication, IOAuth oAuth, IHostApplicationLifetime appLifetime, IAvailableServices availableServices, ILogger<PoliticaPrivacidadController> logger, ILoggerFactory loggerFactory)
-            : base(loggingService, configService, entityContext, redisCacheWrapper, gnossCache, virtuosoAD, httpContextAccessor, viewEngine, entityContextBASE, env, utilServicioIntegracionContinua, servicesUtilVirtuosoAndReplication, oAuth, appLifetime, availableServices, logger, loggerFactory)
+        mlogger = logger;
+        mLoggerFactory = loggerFactory;
+    }
+
+    protected override void CargarTituloPagina()
+    {
+        TituloPagina = UtilIdiomas.GetText("POLITICAPRIVACIDAD", "TITULOPAGINA");
+
+        base.CargarTituloPagina();
+    }
+
+    public ActionResult Index()
+    {
+        string textoPoliticaPrivacidad = GetPoliticaPrivacidadContentPage();
+        return View("Index", textoPoliticaPrivacidad);
+    }
+
+    // Acción para devolver la vista que contendrá la Política de Privacidad en un modal
+    [HttpPost]
+    public ActionResult LoadModal()
+    {
+        string textoPoliticaPrivacidad = GetPoliticaPrivacidadContentPage();
+        return GnossResultHtml("_pie/_modal-views/_privacy-policy", textoPoliticaPrivacidad);
+    }
+
+    private string GetPoliticaPrivacidadContentPage()
+    {
+        string textoPoliticaPrivacidad = "";
+
+        ProyectoCL proyCL = new ProyectoCL(mEntityContext, mLoggingService, mRedisCacheWrapper, mConfigService, mVirtuosoAD, mServicesUtilVirtuosoAndReplication, mLoggerFactory.CreateLogger<ProyectoCL>(), mLoggerFactory);
+        DataWrapperUsuario usuarioDW = proyCL.ObtenerClausulasRegitroProyecto(ProyectoVirtual.Clave);
+
+        if (usuarioDW.ListaClausulaRegistro.Where(item => item.Tipo.Equals((short)TipoClausulaAdicional.ClausulasTexo)).Select(item => item.Orden).ToList().Count == 0)
         {
-            mlogger = logger;
-            mLoggerFactory = loggerFactory;
+            usuarioDW = proyCL.ObtenerClausulasRegitroProyecto(ProyectoAD.MetaProyecto);
         }
 
-        protected override void CargarTituloPagina()
+        AD.EntityModel.Models.UsuarioDS.ClausulaRegistro filaClausula = usuarioDW.ListaClausulaRegistro.Where(item => item.Tipo.Equals((short)TipoClausulaAdicional.ClausulasTexo)).OrderBy(item => item.Orden).FirstOrDefault();
+
+        if (filaClausula != null)
         {
-            TituloPagina = UtilIdiomas.GetText("POLITICAPRIVACIDAD", "TITULOPAGINA");
-
-            base.CargarTituloPagina();
+            textoPoliticaPrivacidad = UtilCadenas.ObtenerTextoDeIdioma(filaClausula.Texto, IdiomaUsuario, null);
         }
-
-        public ActionResult Index()
-        {
-            string textoPoliticaPrivacidad = GetPoliticaPrivacidadContentPage();
-            return View("Index", textoPoliticaPrivacidad);
-        }
-
-        // Acción para devolver la vista que contendrá la Política de Privacidad en un modal
-        [HttpPost]
-        public ActionResult LoadModal()
-        {
-            string textoPoliticaPrivacidad = GetPoliticaPrivacidadContentPage();
-            return GnossResultHtml("_pie/_modal-views/_privacy-policy", textoPoliticaPrivacidad);
-        }
-
-        private string GetPoliticaPrivacidadContentPage()
-        {
-            string textoPoliticaPrivacidad = "";
-
-            ProyectoCL proyCL = new ProyectoCL(mEntityContext, mLoggingService, mRedisCacheWrapper, mConfigService, mVirtuosoAD, mServicesUtilVirtuosoAndReplication, mLoggerFactory.CreateLogger<ProyectoCL>(), mLoggerFactory);
-            DataWrapperUsuario usuarioDW = proyCL.ObtenerClausulasRegitroProyecto(ProyectoVirtual.Clave);
-
-            if (usuarioDW.ListaClausulaRegistro.Where(item => item.Tipo.Equals((short)TipoClausulaAdicional.ClausulasTexo)).Select(item => item.Orden).ToList().Count == 0)
-            {
-                usuarioDW = proyCL.ObtenerClausulasRegitroProyecto(ProyectoAD.MetaProyecto);
-            }
-
-            AD.EntityModel.Models.UsuarioDS.ClausulaRegistro filaClausula = usuarioDW.ListaClausulaRegistro.Where(item => item.Tipo.Equals((short)TipoClausulaAdicional.ClausulasTexo)).OrderBy(item => item.Orden).FirstOrDefault();
-
-            if (filaClausula != null)
-            {
-                textoPoliticaPrivacidad = UtilCadenas.ObtenerTextoDeIdioma(filaClausula.Texto, IdiomaUsuario, null);
-            }
-            return textoPoliticaPrivacidad;
-        }
+        return textoPoliticaPrivacidad;
     }
 }

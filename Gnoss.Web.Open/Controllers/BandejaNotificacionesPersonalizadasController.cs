@@ -24,106 +24,107 @@ using Es.Riam.Gnoss.Web.MVC.Models.Notificaciones;
 using Es.Riam.Gnoss.Web.MVC.Controllers.Administracion;
 using Microsoft.Extensions.Logging;
 using Microsoft.AspNetCore.Hosting;
-namespace Gnoss.Web.Open.Controllers
+
+namespace Gnoss.Web.Open.Controllers;
+
+public class BandejaNotificacionesPersonalizadasController : ControllerBaseWeb
 {
-    public class BandejaNotificacionesPersonalizadasController : ControllerBaseWeb
+    private ILogger mlogger;
+    private ILoggerFactory mLoggerFactory;
+
+    public BandejaNotificacionesPersonalizadasController(LoggingService loggingService, ConfigService configService, EntityContext entityContext, RedisCacheWrapper redisCacheWrapper, GnossCache gnossCache, VirtuosoAD virtuosoAD, IHttpContextAccessor httpContextAccessor, ICompositeViewEngine viewEngine, EntityContextBASE entityContextBASE, IWebHostEnvironment env, IUtilServicioIntegracionContinua utilServicioIntegracionContinua, IServicesUtilVirtuosoAndReplication servicesUtilVirtuosoAndReplication, IOAuth oAuth, IHostApplicationLifetime appLifetime, IAvailableServices availableServices, ILogger<BandejaNotificacionesPersonalizadasController> logger, ILoggerFactory loggerFactory)
+       : base(loggingService, configService, entityContext, redisCacheWrapper, gnossCache, virtuosoAD, httpContextAccessor, viewEngine, entityContextBASE, env, utilServicioIntegracionContinua, servicesUtilVirtuosoAndReplication, oAuth, appLifetime, availableServices, logger, loggerFactory)
     {
-        private ILogger mlogger;
-        private ILoggerFactory mLoggerFactory;
-        public BandejaNotificacionesPersonalizadasController(LoggingService loggingService, ConfigService configService, EntityContext entityContext, RedisCacheWrapper redisCacheWrapper, GnossCache gnossCache, VirtuosoAD virtuosoAD, IHttpContextAccessor httpContextAccessor, ICompositeViewEngine viewEngine, EntityContextBASE entityContextBASE, IWebHostEnvironment env, IUtilServicioIntegracionContinua utilServicioIntegracionContinua, IServicesUtilVirtuosoAndReplication servicesUtilVirtuosoAndReplication, IOAuth oAuth, IHostApplicationLifetime appLifetime, IAvailableServices availableServices, ILogger<BandejaNotificacionesPersonalizadasController> logger, ILoggerFactory loggerFactory)
-           : base(loggingService, configService, entityContext, redisCacheWrapper, gnossCache, virtuosoAD, httpContextAccessor, viewEngine, entityContextBASE, env,utilServicioIntegracionContinua, servicesUtilVirtuosoAndReplication, oAuth, appLifetime, availableServices,logger,loggerFactory)
+        mlogger = logger;
+        mLoggerFactory = loggerFactory;
+    }
+
+    public override void OnActionExecuting(ActionExecutingContext filterContext)
+    {
+        EsPaginaEdicion = true;
+        base.OnActionExecuting(filterContext);
+    }
+
+    protected override void CargarTituloPagina()
+    {
+        TituloPagina = UtilIdiomas.GetText("BANDEJAENTRADA", "NOTIFICACIONESPERSO");
+
+        base.CargarTituloPagina();
+    }
+
+    [HttpGet]
+    public ActionResult Index()
+    {
+        if (mControladorBase.UsuarioActual.EsUsuarioInvitado)
         {
-            mlogger = logger;
-            mLoggerFactory = loggerFactory;
+            return new RedirectResult(BaseURLIdioma + UrlPerfil + "home");
         }
 
-        public override void OnActionExecuting(ActionExecutingContext filterContext)
+        if (RequestParams("organizacion") != null && RequestParams("organizacion") == "true")
         {
-            EsPaginaEdicion = true;
-            base.OnActionExecuting(filterContext);
+            if (!EsIdentidadActualAdministradorOrganizacion)
+            {
+                return RedireccionarAPaginaNoEncontrada();
+            }
+        }
+        //ViewBag.applicationServerKey = mConfigService.ObtenerVapidPublicKey();
+        List<NotificacionesModel> notificaciones = ControladorNotificaciones.ObtenerNotificacionesSinLeer(IdentidadActual.PerfilID);
+        string grafo = mControladorBase.UsuarioActual.UsuarioID.ToString();
+        string parametrosAdicionales = null;
+        Guid identidadBusqueda = mControladorBase.UsuarioActual.IdentidadID;
+
+        if (RequestParams("organizacion") == "true")
+        {
+            grafo = IdentidadActual.OrganizacionID.Value.ToString();
+            identidadBusqueda = IdentidadActual.IdentidadOrganizacion.Clave;
         }
 
-        protected override void CargarTituloPagina()
+        if (EsEcosistemaSinMetaProyecto && ProyectoVirtual != null)
         {
-            TituloPagina = UtilIdiomas.GetText("BANDEJAENTRADA", "NOTIFICACIONESPERSO");
-
-            base.CargarTituloPagina();
+            parametrosAdicionales = "proyectoVirtualID=" + ProyectoVirtual.Clave + "|" + parametrosAdicionales;
         }
 
-        [HttpGet]
-        public ActionResult Index()
+        string variableLeerMaster = "primeraCargaDeFacetas = false;";
+        if (mControladorBase.UsuarioActual.UsarMasterParaLectura)
         {
-            if (mControladorBase.UsuarioActual.EsUsuarioInvitado)
-            {
-                return new RedirectResult(BaseURLIdioma + UrlPerfil + "home");
-            }
+            variableLeerMaster += " bool_usarMasterParaLectura = true;";
+        }
+        insertarScriptBuscador("divFac", "divRel", "divNumResultadosBusqueda", "panListadoFiltrosPulgarcito", "divRel", "divFiltros", grafo, "navegadorBusqueda", "", "", parametrosAdicionales, "", "", "", variableLeerMaster, identidadBusqueda, ProyectoSeleccionado.Clave, null, (short)TipoBusqueda.Mensajes, null, null);
 
-            if (RequestParams("organizacion") != null && RequestParams("organizacion") == "true")
-            {
-                if (!EsIdentidadActualAdministradorOrganizacion)
-                {
-                    return RedireccionarAPaginaNoEncontrada();
-                }
-            }
-            //ViewBag.applicationServerKey = mConfigService.ObtenerVapidPublicKey();
-            List<NotificacionesModel> notificaciones = ControladorNotificaciones.ObtenerNotificacionesSinLeer(IdentidadActual.PerfilID);
-            string grafo = mControladorBase.UsuarioActual.UsuarioID.ToString();
-            string parametrosAdicionales = null;
-            Guid identidadBusqueda = mControladorBase.UsuarioActual.IdentidadID;
+        return View(notificaciones);
+    }
 
-            if (RequestParams("organizacion") == "true")
-            {
-                grafo = IdentidadActual.OrganizacionID.Value.ToString();
-                identidadBusqueda = IdentidadActual.IdentidadOrganizacion.Clave;
-            }
+    [HttpGet]
+    public IActionResult VistaExtendida(string claveCache)
+    {
+        GnossCacheCL gnossCacheCL = new GnossCacheCL(mEntityContext, mLoggingService, mRedisCacheWrapper, mConfigService, mServicesUtilVirtuosoAndReplication, mLoggerFactory.CreateLogger<GnossCacheCL>(), mLoggerFactory);
+        NotificacionesModel notificacion;
+        try
+        {
+            NotificationHtml not = (NotificationHtml)gnossCacheCL.ObtenerObjetoDeCache(claveCache, typeof(NotificationHtml));
+            notificacion = new NotificacionesModel(not.html, not.perfilID, not.fechaNotificacion, not.leida);
+        }
+        catch (Exception)
+        {
 
-            if (EsEcosistemaSinMetaProyecto && ProyectoVirtual != null)
-            {
-                parametrosAdicionales = "proyectoVirtualID=" + ProyectoVirtual.Clave + "|" + parametrosAdicionales;
-            }
-
-            string variableLeerMaster = "primeraCargaDeFacetas = false;";
-            if (mControladorBase.UsuarioActual.UsarMasterParaLectura)
-            {
-                variableLeerMaster += " bool_usarMasterParaLectura = true;";
-            }
-            insertarScriptBuscador("divFac", "divRel", "divNumResultadosBusqueda", "panListadoFiltrosPulgarcito", "divRel", "divFiltros", grafo, "navegadorBusqueda", "", "", parametrosAdicionales, "", "", "", variableLeerMaster, identidadBusqueda, ProyectoSeleccionado.Clave, null, (short)TipoBusqueda.Mensajes, null, null);
-
-            return View(notificaciones);
+            NotificacionDefault not = (NotificacionDefault)gnossCacheCL.ObtenerObjetoDeCache(claveCache, typeof(NotificacionDefault));
+            notificacion = new NotificacionesModel(not.contenidoNotificacion, not.idPerfil, not.fechaNotificacion, not.leida, not.urlNotificacion);
         }
 
-        [HttpGet]
-        public IActionResult VistaExtendida(string claveCache)
-        {
-            GnossCacheCL gnossCacheCL = new GnossCacheCL(mEntityContext, mLoggingService, mRedisCacheWrapper, mConfigService, mServicesUtilVirtuosoAndReplication, mLoggerFactory.CreateLogger<GnossCacheCL>(), mLoggerFactory);
-            NotificacionesModel notificacion;
-            try
-            {
-                NotificationHtml not = (NotificationHtml)gnossCacheCL.ObtenerObjetoDeCache(claveCache, typeof(NotificationHtml));
-                notificacion = new NotificacionesModel(not.html,not.perfilID,not.fechaNotificacion,not.leida);
-            }
-            catch (Exception)
-            {
 
-                NotificacionDefault not = (NotificacionDefault)gnossCacheCL.ObtenerObjetoDeCache(claveCache, typeof(NotificacionDefault));
-                notificacion = new NotificacionesModel(not.contenidoNotificacion, not.idPerfil, not.fechaNotificacion, not.leida,not.urlNotificacion);
-            }
-            
-            
-            if (notificacion != null)
-            {
-                return PartialView("_VistaExtendida", notificacion);
-            }
-            return NotFound();
+        if (notificacion != null)
+        {
+            return PartialView("_VistaExtendida", notificacion);
         }
+        return NotFound();
+    }
 
-        [HttpPost]
-        public void deleteRead(List<string> notificacionesLeidas)
+    [HttpPost]
+    public void deleteRead(List<string> notificacionesLeidas)
+    {
+        foreach (var item in notificacionesLeidas)
         {
-            foreach (var item in notificacionesLeidas)
-            {
-                ControladorNotificaciones.EliminarNotificacionesLeidas(item.ToString());
-            }
+            ControladorNotificaciones.EliminarNotificacionesLeidas(item.ToString());
         }
     }
 }

@@ -8,22 +8,23 @@ using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
 
-namespace Gnoss.Web.Open.Filters
+namespace Gnoss.Web.Open.Filters;
+
+public class NoTrackingEntityFilter : BaseActionFilterAttribute
 {
-    public class NoTrackingEntityFilter : BaseActionFilterAttribute
+    private EntityContext _entityContext;
+
+    public NoTrackingEntityFilter(EntityContext entityContext)
     {
-        private EntityContext _entityContext;
-        public NoTrackingEntityFilter(EntityContext entityContext)
-        {
-            _entityContext = entityContext;
-        }
-        protected override void RealizarComprobaciones(ActionExecutingContext pFilterContext)
-        {
-            //var doc = _entityContext.Documento.First();
-            //var state = _entityContext.Entry(doc).State;
-            _entityContext.SetTrackingFalse();
-            //var doc1 = _entityContext.Documento.First();
-            //var state1 = _entityContext.Entry(doc1).State;
-        }
+        _entityContext = entityContext;
+    }
+
+    protected override void RealizarComprobaciones(ActionExecutingContext pFilterContext)
+    {
+        //var doc = _entityContext.Documento.First();
+        //var state = _entityContext.Entry(doc).State;
+        _entityContext.SetTrackingFalse();
+        //var doc1 = _entityContext.Documento.First();
+        //var state1 = _entityContext.Entry(doc1).State;
     }
 }

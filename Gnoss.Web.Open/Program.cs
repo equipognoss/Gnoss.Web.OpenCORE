@@ -1,11 +1,10 @@
-﻿namespace Gnoss.Web.Open
+﻿namespace Gnoss.Web.Open;
+
+public class Program
 {
-    public class Program
+    public static void Main(string[] args)
     {
-        public static void Main(string[] args)
-        {
-            
-        }
 
     }
+
 }

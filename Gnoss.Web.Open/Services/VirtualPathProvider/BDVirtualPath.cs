@@ -11,146 +11,147 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 
-namespace Gnoss.Web.Services.VirtualPathProvider
+namespace Gnoss.Web.Services.VirtualPathProvider;
+
+public class BDVirtualPath
 {
-    public class BDVirtualPath
+    private readonly LoggingService _loggingService;
+    EntityContext _entityContext;
+    ConfigService _configService;
+    private ILogger mlogger;
+    private ILoggerFactory mLoggerFactory;
+    private IServicesUtilVirtuosoAndReplication _servicesUtilVirtuosoAndReplication;
+
+    public static ConcurrentDictionary<string, string> ListaRutasVirtuales { get; } = new ConcurrentDictionary<string, string>();
+
+    private static Dictionary<Guid, string> ListaHtmlsTemporales = new Dictionary<Guid, string>();
+    private static List<string> ViewImports = new List<string>()
     {
-        private readonly LoggingService _loggingService;
-        EntityContext _entityContext;
-        ConfigService _configService;
-        private ILogger mlogger;
-        private ILoggerFactory mLoggerFactory;
-        private IServicesUtilVirtuosoAndReplication _servicesUtilVirtuosoAndReplication;
-        public static ConcurrentDictionary<string, string> ListaRutasVirtuales { get; } = new ConcurrentDictionary<string, string>();
-        private static Dictionary<Guid, string> ListaHtmlsTemporales = new Dictionary<Guid, string>();
-        private static List<string> ViewImports = new List<string>() 
-        {
-            "@using Es.Riam.Gnoss.Web.MVC.Models",
-            "@using Es.Riam.Gnoss.Web.MVC.Controles.Helper",
-            "@using Es.Riam.Gnoss.Web.MVC.Models.ViewModels",
-            "@using Es.Riam.Gnoss.Web.MVC.Models.Administracion",
-            "@using Es.Riam.Gnoss.AD.ServiciosGenerales",
-            "@using Es.Riam.Gnoss.Web.MVC.Controllers",
-            "@using Es.Riam.Gnoss.Web.MVC.Controllers.Administracion",
-            "@using Es.Riam.Gnoss.Web.Controles",
-            "@using Newtonsoft.Json",
-            "@using Es.Riam.Util",
-            "@using Microsoft.AspNetCore.Components.Web"
-        };
+        "@using Es.Riam.Gnoss.Web.MVC.Models",
+        "@using Es.Riam.Gnoss.Web.MVC.Controles.Helper",
+        "@using Es.Riam.Gnoss.Web.MVC.Models.ViewModels",
+        "@using Es.Riam.Gnoss.Web.MVC.Models.Administracion",
+        "@using Es.Riam.Gnoss.AD.ServiciosGenerales",
+        "@using Es.Riam.Gnoss.Web.MVC.Controllers",
+        "@using Es.Riam.Gnoss.Web.MVC.Controllers.Administracion",
+        "@using Es.Riam.Gnoss.Web.Controles",
+        "@using Newtonsoft.Json",
+        "@using Es.Riam.Util",
+        "@using Microsoft.AspNetCore.Components.Web"
+    };
 
-        public BDVirtualPath(EntityContext entityContext, LoggingService loggingService, ConfigService configService, IServicesUtilVirtuosoAndReplication servicesUtilVirtuosoAndReplication, ILogger<BDVirtualPath> logger, ILoggerFactory loggerFactory)
+    public BDVirtualPath(EntityContext entityContext, LoggingService loggingService, ConfigService configService, IServicesUtilVirtuosoAndReplication servicesUtilVirtuosoAndReplication, ILogger<BDVirtualPath> logger, ILoggerFactory loggerFactory)
+    {
+        _loggingService = loggingService;
+        _entityContext = entityContext;
+        _configService = configService;
+        mlogger = logger;
+        mLoggerFactory = loggerFactory;
+        _servicesUtilVirtuosoAndReplication = servicesUtilVirtuosoAndReplication;
+    }
+
+    public string FindPage(string virtualPath)
+    {
+        _loggingService.AgregarEntrada($"FindPage {virtualPath}");
+        string html = string.Empty;
+        string origen = "cache";
+        long inicio = System.Diagnostics.Stopwatch.GetTimestamp();
+
+        if (ListaRutasVirtuales.ContainsKey(virtualPath))
         {
-            _loggingService = loggingService;
-            _entityContext = entityContext;
-            _configService = configService;
-            mlogger = logger;
-            mLoggerFactory = loggerFactory;
-            _servicesUtilVirtuosoAndReplication = servicesUtilVirtuosoAndReplication;
+            html = ListaRutasVirtuales[virtualPath];
         }
-
-        public string FindPage(string virtualPath)
+        else
         {
-            _loggingService.AgregarEntrada($"FindPage {virtualPath}");
-            string html = string.Empty;
-            string origen = "cache";
-            long inicio = System.Diagnostics.Stopwatch.GetTimestamp();
+            origen = "BD";
+            string[] parametrosRuta = virtualPath.Split(new char[] { '/' }, StringSplitOptions.RemoveEmptyEntries);
 
-            if (ListaRutasVirtuales.ContainsKey(virtualPath))
+            if (parametrosRuta.Length > 2 && parametrosRuta[0].Equals("Views") && parametrosRuta[1].Equals("TESTvistaTEST") && parametrosRuta.Last().EndsWith(".cshtml") && parametrosRuta.Last().Contains("$$$") && !parametrosRuta.Last().EndsWith(".Mobile.cshtml"))
             {
-                html = ListaRutasVirtuales[virtualPath];
-            }
-            else
-            {
-                origen = "BD";
-                string[] parametrosRuta = virtualPath.Split(new char[] { '/' }, StringSplitOptions.RemoveEmptyEntries);
-
-                if (parametrosRuta.Length > 2 && parametrosRuta[0].Equals("Views") && parametrosRuta[1].Equals("TESTvistaTEST") && parametrosRuta.Last().EndsWith(".cshtml") && parametrosRuta.Last().Contains("$$$") && !parametrosRuta.Last().EndsWith(".Mobile.cshtml"))
+                Guid idVistaTemporal = new Guid(parametrosRuta[2].Substring(0, parametrosRuta[2].IndexOf("$$$")));
+                if (BDVirtualPath.ListaHtmlsTemporales.ContainsKey(idVistaTemporal))
                 {
-                    Guid idVistaTemporal = new Guid(parametrosRuta[2].Substring(0, parametrosRuta[2].IndexOf("$$$")));
-                    if (BDVirtualPath.ListaHtmlsTemporales.ContainsKey(idVistaTemporal))
-                    {
-                        html = ListaHtmlsTemporales[idVistaTemporal];
-                    }
+                    html = ListaHtmlsTemporales[idVistaTemporal];
                 }
-                else if (parametrosRuta.Length > 2 && parametrosRuta[0].Equals("Views") && parametrosRuta.Last().EndsWith(".cshtml") && !parametrosRuta.Last().EndsWith(".Mobile.cshtml"))
+            }
+            else if (parametrosRuta.Length > 2 && parametrosRuta[0].Equals("Views") && parametrosRuta.Last().EndsWith(".cshtml") && !parametrosRuta.Last().EndsWith(".Mobile.cshtml"))
+            {
+                string[] parametrosPagina = parametrosRuta.Last().Split(new string[] { "$$$" }, StringSplitOptions.RemoveEmptyEntries);
+
+                if (parametrosPagina.Length > 0)
                 {
-                    string[] parametrosPagina = parametrosRuta.Last().Split(new string[] { "$$$" }, StringSplitOptions.RemoveEmptyEntries);
+                    Guid personalizacionID;
 
-                    if (parametrosPagina.Length > 0)
+                    Guid.TryParse(parametrosPagina.Last().Substring(0, parametrosPagina.Last().IndexOf('.')), out personalizacionID);
+                    if (!personalizacionID.Equals(Guid.Empty))
                     {
-                        Guid personalizacionID;
+                        string tipoPagina = virtualPath.Substring(0, virtualPath.LastIndexOf('/')).Substring(7);
 
-                        Guid.TryParse(parametrosPagina.Last().Substring(0, parametrosPagina.Last().IndexOf('.')), out personalizacionID);
-                        if (!personalizacionID.Equals(Guid.Empty))
+                        if (parametrosPagina[0].StartsWith("_"))
                         {
-                            string tipoPagina = virtualPath.Substring(0, virtualPath.LastIndexOf('/')).Substring(7);
-
-                            if (parametrosPagina[0].StartsWith("_"))
-                            {
-                                tipoPagina += parametrosPagina[0];
-                            }
-
-                            VistaVirtualCN vistaVirtualCN = new VistaVirtualCN(_entityContext, _loggingService, _configService, _servicesUtilVirtuosoAndReplication, mLoggerFactory.CreateLogger<VistaVirtualCN>(), mLoggerFactory);
-
-                            if (tipoPagina == "FichaRecurso")
-                            {
-                                string rdfType = parametrosPagina[0];
-                                html = vistaVirtualCN.ObtenerHtmlParaVistaRDFTypeDePersonalizacion(personalizacionID, rdfType);
-                            }
-                            Guid personalizacionComponenteID;
-                            if (Guid.TryParse(parametrosPagina[0], out personalizacionComponenteID) && !personalizacionComponenteID.Equals(Guid.Empty) && (tipoPagina == "CMSPagina" || tipoPagina.Equals("HomeComunidad")))
-                            {
-                                html = vistaVirtualCN.ObtenerHtmlParaVistaCMSDePersonalizacion(personalizacionID, personalizacionComponenteID);
-                            }
-
-                            if (tipoPagina == "Shared")
-                            {
-                                Guid.TryParse(parametrosPagina[0], out personalizacionComponenteID);
-
-                                if (!personalizacionComponenteID.Equals(Guid.Empty))
-                                {
-                                    html = vistaVirtualCN.ObtenerHtmlParaVistaGadgetDePersonalizacion(personalizacionID, personalizacionComponenteID);
-                                }
-                            }
-
-                            if (string.IsNullOrEmpty(html))
-                            {
-                                string realPath = virtualPath.Replace("$$$" + personalizacionID.ToString(), "");
-                                if (realPath.EndsWith("/.cshtml"))
-                                {
-                                    realPath = realPath.Replace("/.cshtml", "/Index.cshtml");
-                                }
-
-                                html = vistaVirtualCN.ObtenerHtmlParaVistaDePersonalizacion(personalizacionID, realPath);
-                            }
-
-                            try
-                            {
-                                if (html != null)
-                                {
-                                    if (!html.Contains(ViewImports.First()))
-                                    {
-                                        string textoInicial = string.Join("\r\n", ViewImports) + "\r\n";
-                                        html = textoInicial + html;
-                                    }
-                                }
-                                ListaRutasVirtuales.TryAdd(virtualPath, html);
-                            }
-                            catch { }
+                            tipoPagina += parametrosPagina[0];
                         }
+
+                        VistaVirtualCN vistaVirtualCN = new VistaVirtualCN(_entityContext, _loggingService, _configService, _servicesUtilVirtuosoAndReplication, mLoggerFactory.CreateLogger<VistaVirtualCN>(), mLoggerFactory);
+
+                        if (tipoPagina == "FichaRecurso")
+                        {
+                            string rdfType = parametrosPagina[0];
+                            html = vistaVirtualCN.ObtenerHtmlParaVistaRDFTypeDePersonalizacion(personalizacionID, rdfType);
+                        }
+                        Guid personalizacionComponenteID;
+                        if (Guid.TryParse(parametrosPagina[0], out personalizacionComponenteID) && !personalizacionComponenteID.Equals(Guid.Empty) && (tipoPagina == "CMSPagina" || tipoPagina.Equals("HomeComunidad")))
+                        {
+                            html = vistaVirtualCN.ObtenerHtmlParaVistaCMSDePersonalizacion(personalizacionID, personalizacionComponenteID);
+                        }
+
+                        if (tipoPagina == "Shared")
+                        {
+                            Guid.TryParse(parametrosPagina[0], out personalizacionComponenteID);
+
+                            if (!personalizacionComponenteID.Equals(Guid.Empty))
+                            {
+                                html = vistaVirtualCN.ObtenerHtmlParaVistaGadgetDePersonalizacion(personalizacionID, personalizacionComponenteID);
+                            }
+                        }
+
+                        if (string.IsNullOrEmpty(html))
+                        {
+                            string realPath = virtualPath.Replace("$$$" + personalizacionID.ToString(), "");
+                            if (realPath.EndsWith("/.cshtml"))
+                            {
+                                realPath = realPath.Replace("/.cshtml", "/Index.cshtml");
+                            }
+
+                            html = vistaVirtualCN.ObtenerHtmlParaVistaDePersonalizacion(personalizacionID, realPath);
+                        }
+
+                        try
+                        {
+                            if (html != null)
+                            {
+                                if (!html.Contains(ViewImports.First()))
+                                {
+                                    string textoInicial = string.Join("\r\n", ViewImports) + "\r\n";
+                                    html = textoInicial + html;
+                                }
+                            }
+                            ListaRutasVirtuales.TryAdd(virtualPath, html);
+                        }
+                        catch { }
                     }
                 }
             }
-            _loggingService.AgregarEntrada($"fin FindPage {virtualPath} origen={origen} ({(int)System.Diagnostics.Stopwatch.GetElapsedTime(inicio).TotalMilliseconds} ms)");
-            return html;
         }
+        _loggingService.AgregarEntrada($"fin FindPage {virtualPath} origen={origen} ({(int)System.Diagnostics.Stopwatch.GetElapsedTime(inicio).TotalMilliseconds} ms)");
+        return html;
+    }
 
-        public static void LimpiarListasRutasVirtuales()
+    public static void LimpiarListasRutasVirtuales()
+    {
+        lock (ListaRutasVirtuales)
         {
-            lock (ListaRutasVirtuales)
-            {
-                ListaRutasVirtuales.Clear();
-            }
+            ListaRutasVirtuales.Clear();
         }
     }
 }

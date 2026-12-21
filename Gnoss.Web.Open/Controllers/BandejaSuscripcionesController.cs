@@ -31,125 +31,125 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 
-namespace Es.Riam.Gnoss.Web.MVC.Controllers
+namespace Es.Riam.Gnoss.Web.MVC.Controllers;
+
+public class BandejaSuscripcionesController : ControllerBaseWeb
 {
-    public class BandejaSuscripcionesController : ControllerBaseWeb
+    private ILogger mlogger;
+    private ILoggerFactory mLoggerFactory;
+
+    public BandejaSuscripcionesController(LoggingService loggingService, ConfigService configService, EntityContext entityContext, RedisCacheWrapper redisCacheWrapper, GnossCache gnossCache, VirtuosoAD virtuosoAD, IHttpContextAccessor httpContextAccessor, ICompositeViewEngine viewEngine, EntityContextBASE entityContextBASE, IWebHostEnvironment env, IUtilServicioIntegracionContinua utilServicioIntegracionContinua, IServicesUtilVirtuosoAndReplication servicesUtilVirtuosoAndReplication, IOAuth oAuth, IHostApplicationLifetime appLifetime, IAvailableServices availableServices, ILogger<BandejaSuscripcionesController> logger, ILoggerFactory loggerFactory)
+        : base(loggingService, configService, entityContext, redisCacheWrapper, gnossCache, virtuosoAD, httpContextAccessor, viewEngine, entityContextBASE, env, utilServicioIntegracionContinua, servicesUtilVirtuosoAndReplication, oAuth, appLifetime, availableServices, logger, loggerFactory)
     {
-        private ILogger mlogger;
-        private ILoggerFactory mLoggerFactory;
-        public BandejaSuscripcionesController(LoggingService loggingService, ConfigService configService, EntityContext entityContext, RedisCacheWrapper redisCacheWrapper, GnossCache gnossCache, VirtuosoAD virtuosoAD, IHttpContextAccessor httpContextAccessor, ICompositeViewEngine viewEngine, EntityContextBASE entityContextBASE, IWebHostEnvironment env, IUtilServicioIntegracionContinua utilServicioIntegracionContinua, IServicesUtilVirtuosoAndReplication servicesUtilVirtuosoAndReplication, IOAuth oAuth, IHostApplicationLifetime appLifetime, IAvailableServices availableServices, ILogger<BandejaSuscripcionesController> logger, ILoggerFactory loggerFactory)
-            : base(loggingService, configService, entityContext, redisCacheWrapper, gnossCache, virtuosoAD, httpContextAccessor, viewEngine, entityContextBASE, env, utilServicioIntegracionContinua, servicesUtilVirtuosoAndReplication, oAuth, appLifetime, availableServices, logger, loggerFactory)
+        mlogger = logger;
+        mLoggerFactory = loggerFactory;
+    }
+
+    public override void OnActionExecuting(ActionExecutingContext filterContext)
+    {
+        EsPaginaEdicion = true;
+        base.OnActionExecuting(filterContext);
+    }
+
+    protected override void CargarTituloPagina()
+    {
+        TituloPagina = UtilIdiomas.GetText("BANDEJAENTRADA", "SUSCRIPCIONES");
+
+        base.CargarTituloPagina();
+    }
+
+    [HttpGet]
+    public ActionResult Index()
+    {
+        if (mControladorBase.UsuarioActual.EsUsuarioInvitado)
         {
-            mlogger = logger;
-            mLoggerFactory = loggerFactory;
+            return new RedirectResult(BaseURLIdioma + UrlPerfil + "home");
         }
 
-        public override void OnActionExecuting(ActionExecutingContext filterContext)
+        if (!string.IsNullOrEmpty(RequestParams("callback")))
         {
-            EsPaginaEdicion = true;
-            base.OnActionExecuting(filterContext);
-        }
-
-        protected override void CargarTituloPagina()
-        {
-            TituloPagina = UtilIdiomas.GetText("BANDEJAENTRADA", "SUSCRIPCIONES");
-
-            base.CargarTituloPagina();
-        }
-
-        [HttpGet]
-        public ActionResult Index()
-        {
-            if (mControladorBase.UsuarioActual.EsUsuarioInvitado)
+            if (RequestParams("callback").ToLower() == "ActividadReciente|MostrarMas".ToLower())
             {
-                return new RedirectResult(BaseURLIdioma + UrlPerfil + "home");
+                int numPeticion = int.Parse(RequestParams("numPeticion"));
+
+                ActividadReciente actividadRecienteController = new ActividadReciente(true, mLoggingService, mEntityContext, mConfigService, mHttpContextAccessor, mRedisCacheWrapper, mVirtuosoAD, mGnossCache, mEntityContextBASE, mViewEngine, mUtilServicioIntegracionContinua, mServicesUtilVirtuosoAndReplication, mEnv, mAvailableServices, mLoggerFactory.CreateLogger<ActividadReciente>(), mLoggerFactory);
+                return PartialView("ControlesMVC/_ActividadReciente", actividadRecienteController.ObtenerActividadReciente(numPeticion, 10, TipoActividadReciente.Suscripcion, null, false));
             }
-
-            if (!string.IsNullOrEmpty(RequestParams("callback")))
-            {
-                if (RequestParams("callback").ToLower() == "ActividadReciente|MostrarMas".ToLower())
-                {
-                    int numPeticion = int.Parse(RequestParams("numPeticion"));
-
-                    ActividadReciente actividadRecienteController = new ActividadReciente(true, mLoggingService, mEntityContext, mConfigService, mHttpContextAccessor, mRedisCacheWrapper, mVirtuosoAD, mGnossCache, mEntityContextBASE, mViewEngine, mUtilServicioIntegracionContinua, mServicesUtilVirtuosoAndReplication, mEnv, mAvailableServices, mLoggerFactory.CreateLogger<ActividadReciente>(), mLoggerFactory);
-                    return PartialView("ControlesMVC/_ActividadReciente", actividadRecienteController.ObtenerActividadReciente(numPeticion, 10, TipoActividadReciente.Suscripcion, null, false));
-                }
-                return new EmptyResult();
-            }
-            ActividadReciente actividadReciente = new ActividadReciente(true, mLoggingService, mEntityContext, mConfigService, mHttpContextAccessor, mRedisCacheWrapper, mVirtuosoAD, mGnossCache, mEntityContextBASE, mViewEngine, mUtilServicioIntegracionContinua, mServicesUtilVirtuosoAndReplication, mEnv, mAvailableServices, mLoggerFactory.CreateLogger<ActividadReciente>(), mLoggerFactory);
-            RecentActivity actividad = null;
-
-            LiveCN liveCN = new LiveCN(mEntityContext, mLoggingService, mConfigService, mServicesUtilVirtuosoAndReplication, mLoggerFactory.CreateLogger<LiveCN>(), mLoggerFactory);
-            liveCN.ResetearContadorNuevasSuscripciones(IdentidadActual.PerfilID);
-            liveCN.Dispose();
-            actividad = actividadReciente.ObtenerActividadReciente(1, 10, TipoActividadReciente.Suscripcion, null, false);
-
-            return View(actividad);
+            return new EmptyResult();
         }
+        ActividadReciente actividadReciente = new ActividadReciente(true, mLoggingService, mEntityContext, mConfigService, mHttpContextAccessor, mRedisCacheWrapper, mVirtuosoAD, mGnossCache, mEntityContextBASE, mViewEngine, mUtilServicioIntegracionContinua, mServicesUtilVirtuosoAndReplication, mEnv, mAvailableServices, mLoggerFactory.CreateLogger<ActividadReciente>(), mLoggerFactory);
+        RecentActivity actividad = null;
 
-        [HttpGet]
-        public ActionResult Manage()
+        LiveCN liveCN = new LiveCN(mEntityContext, mLoggingService, mConfigService, mServicesUtilVirtuosoAndReplication, mLoggerFactory.CreateLogger<LiveCN>(), mLoggerFactory);
+        liveCN.ResetearContadorNuevasSuscripciones(IdentidadActual.PerfilID);
+        liveCN.Dispose();
+        actividad = actividadReciente.ObtenerActividadReciente(1, 10, TipoActividadReciente.Suscripcion, null, false);
+
+        return View(actividad);
+    }
+
+    [HttpGet]
+    public ActionResult Manage()
+    {
+        if (mControladorBase.UsuarioActual.EsUsuarioInvitado)
         {
-            if (mControladorBase.UsuarioActual.EsUsuarioInvitado)
-            {
-                return new RedirectResult(BaseURLIdioma + UrlPerfil + "home");
-            }
-
-            List<Guid> listaIdsComunidades = new List<Guid>();
-            List<Guid> listaUsuarios = new List<Guid>();
-            List<Guid> listaIdentidades = new List<Guid>();
-            List<Guid> listaIdsIdentidadesOrg = new List<Guid>();
-
-            SuscripcionCN suscCN = new SuscripcionCN(mEntityContext, mLoggingService, mConfigService, mServicesUtilVirtuosoAndReplication, mLoggerFactory.CreateLogger<SuscripcionCN>(), mLoggerFactory);
-            DataWrapperSuscripcion suscDW = suscCN.ObtenerSuscripcionesDePerfil(IdentidadActual.FilaIdentidad.PerfilID, false);
-            GestionSuscripcion gestorSuscripciones = new GestionSuscripcion(suscDW, mLoggingService, mEntityContext);
-            suscCN.Dispose();
-
-            foreach (Suscripcion susc in gestorSuscripciones.ListaSuscripciones.Values)
-            {
-                switch (susc.Tipo)
-                {
-                    case AD.Suscripcion.TipoSuscripciones.Comunidades:
-                        listaIdsComunidades.Add(((AD.EntityModel.Models.Suscripcion.SuscripcionTesauroProyecto)susc.FilaRelacion).ProyectoID);
-                        break;
-                    case AD.Suscripcion.TipoSuscripciones.Personas:
-                        Guid IdentidadID = Guid.Empty;
-                        Guid UsuarioID = Guid.Empty;
-                        if (susc.FilaRelacion is AD.EntityModel.Models.Suscripcion.SuscripcionTesauroUsuario)
-                        {
-                            UsuarioID = ((AD.EntityModel.Models.Suscripcion.SuscripcionTesauroUsuario)susc.FilaRelacion).UsuarioID;
-                        }
-                        else if (susc.FilaRelacion is AD.EntityModel.Models.Suscripcion.SuscripcionIdentidadProyecto)
-                        {
-                            Guid identidadID = ((AD.EntityModel.Models.Suscripcion.SuscripcionIdentidadProyecto)susc.FilaRelacion).IdentidadID;
-                            listaIdentidades.Add(identidadID);
-                        }
-                        listaUsuarios.Add(UsuarioID);
-                        break;
-                    case AD.Suscripcion.TipoSuscripciones.Organizacion:
-                        Guid organizacionID = ((AD.EntityModel.Models.Suscripcion.SuscripcionTesauroOrganizacion)susc.FilaRelacion).OrganizacionID;
-
-                        if (!listaIdsIdentidadesOrg.Contains(organizacionID))
-                        {
-                            listaIdsIdentidadesOrg.Add(organizacionID);
-                        }
-                        break;
-                }
-            }
-
-            string urlBase = BaseURLIdioma + UrlPerfil;
-
-            IdentidadCN identCN = new IdentidadCN(mEntityContext, mLoggingService, mConfigService, mServicesUtilVirtuosoAndReplication, mLoggerFactory.CreateLogger<IdentidadCN>(), mLoggerFactory);
-            List<Guid> identidadesMyGnoss = identCN.ObtenerIdentidadesIDPorUsuariosIDEnProyecto(listaUsuarios, ProyectoAD.MetaProyecto).Values.ToList();
-            identidadesMyGnoss.AddRange(identCN.ObtenerIdentidadesIDDeMyGNOSSPorIdentidades(listaIdentidades));
-            ManageSuscriptionsViewModel paginaModel = new ManageSuscriptionsViewModel();
-
-            paginaModel.Communities = ControladorProyectoMVC.ObtenerComunidadesPorID(listaIdsComunidades, urlBase + UtilIdiomas.GetText("URLSEM", "COMUNIDADES"));
-            paginaModel.Profiles = ControladorProyectoMVC.ObtenerIdentidadesPorID(identidadesMyGnoss);
-
-            paginaModel.Organizations = ControladorProyectoMVC.ObtenerIdentidadesPorID(listaIdsIdentidadesOrg);
-
-            return View("Manage", paginaModel);
+            return new RedirectResult(BaseURLIdioma + UrlPerfil + "home");
         }
+
+        List<Guid> listaIdsComunidades = new List<Guid>();
+        List<Guid> listaUsuarios = new List<Guid>();
+        List<Guid> listaIdentidades = new List<Guid>();
+        List<Guid> listaIdsIdentidadesOrg = new List<Guid>();
+
+        SuscripcionCN suscCN = new SuscripcionCN(mEntityContext, mLoggingService, mConfigService, mServicesUtilVirtuosoAndReplication, mLoggerFactory.CreateLogger<SuscripcionCN>(), mLoggerFactory);
+        DataWrapperSuscripcion suscDW = suscCN.ObtenerSuscripcionesDePerfil(IdentidadActual.FilaIdentidad.PerfilID, false);
+        GestionSuscripcion gestorSuscripciones = new GestionSuscripcion(suscDW, mLoggingService, mEntityContext);
+        suscCN.Dispose();
+
+        foreach (Suscripcion susc in gestorSuscripciones.ListaSuscripciones.Values)
+        {
+            switch (susc.Tipo)
+            {
+                case AD.Suscripcion.TipoSuscripciones.Comunidades:
+                    listaIdsComunidades.Add(((AD.EntityModel.Models.Suscripcion.SuscripcionTesauroProyecto)susc.FilaRelacion).ProyectoID);
+                    break;
+                case AD.Suscripcion.TipoSuscripciones.Personas:
+                    Guid IdentidadID = Guid.Empty;
+                    Guid UsuarioID = Guid.Empty;
+                    if (susc.FilaRelacion is AD.EntityModel.Models.Suscripcion.SuscripcionTesauroUsuario)
+                    {
+                        UsuarioID = ((AD.EntityModel.Models.Suscripcion.SuscripcionTesauroUsuario)susc.FilaRelacion).UsuarioID;
+                    }
+                    else if (susc.FilaRelacion is AD.EntityModel.Models.Suscripcion.SuscripcionIdentidadProyecto)
+                    {
+                        Guid identidadID = ((AD.EntityModel.Models.Suscripcion.SuscripcionIdentidadProyecto)susc.FilaRelacion).IdentidadID;
+                        listaIdentidades.Add(identidadID);
+                    }
+                    listaUsuarios.Add(UsuarioID);
+                    break;
+                case AD.Suscripcion.TipoSuscripciones.Organizacion:
+                    Guid organizacionID = ((AD.EntityModel.Models.Suscripcion.SuscripcionTesauroOrganizacion)susc.FilaRelacion).OrganizacionID;
+
+                    if (!listaIdsIdentidadesOrg.Contains(organizacionID))
+                    {
+                        listaIdsIdentidadesOrg.Add(organizacionID);
+                    }
+                    break;
+            }
+        }
+
+        string urlBase = BaseURLIdioma + UrlPerfil;
+
+        IdentidadCN identCN = new IdentidadCN(mEntityContext, mLoggingService, mConfigService, mServicesUtilVirtuosoAndReplication, mLoggerFactory.CreateLogger<IdentidadCN>(), mLoggerFactory);
+        List<Guid> identidadesMyGnoss = identCN.ObtenerIdentidadesIDPorUsuariosIDEnProyecto(listaUsuarios, ProyectoAD.MetaProyecto).Values.ToList();
+        identidadesMyGnoss.AddRange(identCN.ObtenerIdentidadesIDDeMyGNOSSPorIdentidades(listaIdentidades));
+        ManageSuscriptionsViewModel paginaModel = new ManageSuscriptionsViewModel();
+
+        paginaModel.Communities = ControladorProyectoMVC.ObtenerComunidadesPorID(listaIdsComunidades, urlBase + UtilIdiomas.GetText("URLSEM", "COMUNIDADES"));
+        paginaModel.Profiles = ControladorProyectoMVC.ObtenerIdentidadesPorID(identidadesMyGnoss);
+
+        paginaModel.Organizations = ControladorProyectoMVC.ObtenerIdentidadesPorID(listaIdsIdentidadesOrg);
+
+        return View("Manage", paginaModel);
     }
 }

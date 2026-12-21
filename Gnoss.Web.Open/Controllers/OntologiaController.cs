@@ -21,63 +21,63 @@ using Microsoft.Extensions.Logging;
 using Serilog.Core;
 using System;
 
-namespace Es.Riam.Gnoss.Web.MVC.Controllers
+namespace Es.Riam.Gnoss.Web.MVC.Controllers;
+
+[TypeFilter(typeof(NoTrackingEntityFilter))]
+public class OntologiaController : ControllerBaseWeb
 {
-    [TypeFilter(typeof(NoTrackingEntityFilter))]
-    public class OntologiaController : ControllerBaseWeb
+    private ILogger mlogger;
+    private ILoggerFactory mLoggerFactory;
+
+    public OntologiaController(LoggingService loggingService, ConfigService configService, EntityContext entityContext, RedisCacheWrapper redisCacheWrapper, GnossCache gnossCache, VirtuosoAD virtuosoAD, IHttpContextAccessor httpContextAccessor, ICompositeViewEngine viewEngine, EntityContextBASE entityContextBASE, IWebHostEnvironment env, IUtilServicioIntegracionContinua utilServicioIntegracionContinua, IServicesUtilVirtuosoAndReplication servicesUtilVirtuosoAndReplication, IOAuth oAuth, IHostApplicationLifetime appLifetime, IAvailableServices availableServices, ILogger<OntologiaController> logger, ILoggerFactory loggerFactory)
+        : base(loggingService, configService, entityContext, redisCacheWrapper, gnossCache, virtuosoAD, httpContextAccessor, viewEngine, entityContextBASE, env, utilServicioIntegracionContinua, servicesUtilVirtuosoAndReplication, oAuth, appLifetime, availableServices, logger, loggerFactory)
     {
-        private ILogger mlogger;
-        private ILoggerFactory mLoggerFactory;
-        public OntologiaController(LoggingService loggingService, ConfigService configService, EntityContext entityContext, RedisCacheWrapper redisCacheWrapper, GnossCache gnossCache, VirtuosoAD virtuosoAD, IHttpContextAccessor httpContextAccessor, ICompositeViewEngine viewEngine, EntityContextBASE entityContextBASE, IWebHostEnvironment env, IUtilServicioIntegracionContinua utilServicioIntegracionContinua, IServicesUtilVirtuosoAndReplication servicesUtilVirtuosoAndReplication, IOAuth oAuth, IHostApplicationLifetime appLifetime, IAvailableServices availableServices, ILogger<OntologiaController> logger, ILoggerFactory loggerFactory)
-            : base(loggingService, configService, entityContext, redisCacheWrapper, gnossCache, virtuosoAD, httpContextAccessor, viewEngine, entityContextBASE, env, utilServicioIntegracionContinua, servicesUtilVirtuosoAndReplication, oAuth, appLifetime, availableServices, logger, loggerFactory)
+        mlogger = logger;
+        mLoggerFactory = loggerFactory;
+    }
+
+    //
+    // GET: /Ontologia/
+    public ActionResult DescargarOntologia()
+    {
+        bool existeOntologia = false;
+
+        string nombreOntologia = RequestParams("ontologia");
+
+        if (!string.IsNullOrEmpty(nombreOntologia))
         {
-            mlogger = logger;
-            mLoggerFactory = loggerFactory;
-        }
+            byte[] ontologia = null;
 
-        //
-        // GET: /Ontologia/
-        public ActionResult DescargarOntologia()
-        {
-            bool existeOntologia = false;
-
-            string nombreOntologia = RequestParams("ontologia");
-
-            if (!string.IsNullOrEmpty(nombreOntologia))
+            try
             {
-                byte[] ontologia = null;
+                DocumentacionCN docCN = new DocumentacionCN(mEntityContext, mLoggingService, mConfigService, mServicesUtilVirtuosoAndReplication, mLoggerFactory.CreateLogger<DocumentacionCN>(), mLoggerFactory);
+                Guid ontologiaID = docCN.ObtenerOntologiaAPartirNombre(Guid.Empty, nombreOntologia);
 
-                try
+                if (!ontologiaID.Equals(Guid.Empty))
                 {
-                    DocumentacionCN docCN = new DocumentacionCN(mEntityContext, mLoggingService, mConfigService, mServicesUtilVirtuosoAndReplication, mLoggerFactory.CreateLogger<DocumentacionCN>(), mLoggerFactory);
-                    Guid ontologiaID = docCN.ObtenerOntologiaAPartirNombre(Guid.Empty, nombreOntologia);
+                    CallFileService servicioArchivos = new CallFileService(mConfigService, mLoggingService);
 
-                    if (!ontologiaID.Equals(Guid.Empty))
+                    ontologia = servicioArchivos.ObtenerOntologiaBytes(ontologiaID);
+
+                    if (ontologia != null && ontologia.Length > 0)
                     {
-                        CallFileService servicioArchivos = new CallFileService(mConfigService, mLoggingService);
-
-                        ontologia = servicioArchivos.ObtenerOntologiaBytes(ontologiaID);
-
-                        if (ontologia != null && ontologia.Length > 0)
-                        {
-                            existeOntologia = true;
-                        }
+                        existeOntologia = true;
                     }
                 }
-                catch (Exception ex)
-                {
-                    mLoggingService.GuardarLogError(ex, mlogger);
-                }
-
-                if (existeOntologia && ontologia != null)
-                {
-                    //DescargarArchivo(nombreOntologia, ontologia);
-                    return new FileContentResult(ontologia, "application/octet-stream");
-                }
+            }
+            catch (Exception ex)
+            {
+                mLoggingService.GuardarLogError(ex, mlogger);
             }
 
-            return RedireccionarAPaginaNoEncontrada();
+            if (existeOntologia && ontologia != null)
+            {
+                //DescargarArchivo(nombreOntologia, ontologia);
+                return new FileContentResult(ontologia, "application/octet-stream");
+            }
         }
 
+        return RedireccionarAPaginaNoEncontrada();
     }
+
 }

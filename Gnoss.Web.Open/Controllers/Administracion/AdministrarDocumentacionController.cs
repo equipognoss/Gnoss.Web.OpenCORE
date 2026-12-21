@@ -46,104 +46,104 @@ using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using Serilog.Core;
 
-namespace Es.Riam.Gnoss.Web.MVC.Controllers.Administracion
+namespace Es.Riam.Gnoss.Web.MVC.Controllers.Administracion;
+
+/// <summary>
+/// Modelo de la página de administrar comunidad Home
+/// </summary>
+public class AdministrarDocumentacionModel
 {
     /// <summary>
-    /// Modelo de la página de administrar comunidad Home
+    /// 
     /// </summary>
-    public class AdministrarDocumentacionModel
+    // public Dictionary<string, string> ListaIdiomas { get; set; }
+    /// <summary>
+    /// 
+    /// </summary>
+    // public Dictionary<string, string> ListaIdiomasPlataforma { get; set; }
+    /// <summary>
+    ///       
+}
+
+/// <summary>
+/// Controller de administrar configuración inicial del proyecto.
+/// </summary>
+public partial class AdministrarDocumentacionController : ControllerAdministrationWeb
+{
+    private ILogger mlogger;
+    private ILoggerFactory mLoggerFactory;
+
+    public AdministrarDocumentacionController(LoggingService loggingService, ConfigService configService, EntityContext entityContext, RedisCacheWrapper redisCacheWrapper, GnossCache gnossCache, VirtuosoAD virtuosoAD, IHttpContextAccessor httpContextAccessor, ICompositeViewEngine viewEngine, EntityContextBASE entityContextBASE, IWebHostEnvironment env, IUtilServicioIntegracionContinua utilServicioIntegracionContinua, IServicesUtilVirtuosoAndReplication servicesUtilVirtuosoAndReplication, IOAuth oAuth, IHostApplicationLifetime appLifetime, IAvailableServices availableServices, ILogger<AdministrarDocumentacionController> logger, ILoggerFactory loggerFactory)
+        : base(loggingService, configService, entityContext, redisCacheWrapper, gnossCache, virtuosoAD, httpContextAccessor, viewEngine, entityContextBASE, env, utilServicioIntegracionContinua, servicesUtilVirtuosoAndReplication, oAuth, appLifetime, availableServices, logger, loggerFactory)
     {
-        /// <summary>
-        /// 
-        /// </summary>
-        // public Dictionary<string, string> ListaIdiomas { get; set; }
-        /// <summary>
-        /// 
-        /// </summary>
-        // public Dictionary<string, string> ListaIdiomasPlataforma { get; set; }
-        /// <summary>
-        ///       
+        mlogger = logger;
+        mLoggerFactory = loggerFactory;
     }
 
+    #region Miembros
+
     /// <summary>
-    /// Controller de administrar configuración inicial del proyecto.
+    /// 
     /// </summary>
-    public partial class AdministrarDocumentacionController : ControllerAdministrationWeb
-	{
-        private ILogger mlogger;
-        private ILoggerFactory mLoggerFactory;
-        public AdministrarDocumentacionController(LoggingService loggingService, ConfigService configService, EntityContext entityContext, RedisCacheWrapper redisCacheWrapper, GnossCache gnossCache, VirtuosoAD virtuosoAD, IHttpContextAccessor httpContextAccessor, ICompositeViewEngine viewEngine, EntityContextBASE entityContextBASE, IWebHostEnvironment env, IUtilServicioIntegracionContinua utilServicioIntegracionContinua, IServicesUtilVirtuosoAndReplication servicesUtilVirtuosoAndReplication, IOAuth oAuth, IHostApplicationLifetime appLifetime, IAvailableServices availableServices, ILogger<AdministrarDocumentacionController> logger, ILoggerFactory loggerFactory)
-            : base(loggingService, configService, entityContext, redisCacheWrapper, gnossCache, virtuosoAD, httpContextAccessor, viewEngine, entityContextBASE, env, utilServicioIntegracionContinua, servicesUtilVirtuosoAndReplication, oAuth, appLifetime, availableServices, logger, loggerFactory)
+    ///private AdministrarComunidadHomeModel mPaginaModel = null;
+    /// <summary>
+    /// 
+    /// </summary>
+    //private ParametroGeneralDS mParametrosGeneralesDS;
+    ///private GestorParametroGeneral mParametrosGeneralesDS;
+    /// <summary>
+    /// 
+    /// </summary>
+    ///private ParametroGeneral mFilaParametrosGenerales = null;
+
+    #endregion
+
+    /// <summary>
+    /// Método index que devuelve la vista de configuración inicial de la comunidad/proyecto
+    /// </summary>
+    /// <returns></returns>
+    [HttpGet]
+    public ActionResult Index()
+    {
+        if (ViewBag.IdentidadTienePermisoAdministracion != null && ViewBag.IdentidadTienePermisoAdministracion)
         {
-            mlogger = logger;
-            mLoggerFactory = loggerFactory;
-        }
-
-        #region Miembros
-
-        /// <summary>
-        /// 
-        /// </summary>
-        ///private AdministrarComunidadHomeModel mPaginaModel = null;
-        /// <summary>
-        /// 
-        /// </summary>
-        //private ParametroGeneralDS mParametrosGeneralesDS;
-        ///private GestorParametroGeneral mParametrosGeneralesDS;
-        /// <summary>
-        /// 
-        /// </summary>
-        ///private ParametroGeneral mFilaParametrosGenerales = null;
-
-        #endregion
-
-        /// <summary>
-        /// Método index que devuelve la vista de configuración inicial de la comunidad/proyecto
-        /// </summary>
-        /// <returns></returns>
-        [HttpGet]
-        public ActionResult Index()
-        {
-            if (ViewBag.IdentidadTienePermisoAdministracion != null && ViewBag.IdentidadTienePermisoAdministracion)
+            EliminarPersonalizacionVistas();
+            CargarPermisosAdministracionComunidadEnViewBag();
+            var seccionDevTools = RequestParams("section");
+            ViewResult view = View();
+            ViewBag.HeaderTitle = UtilIdiomas.GetText("DEVTOOLS", "DOCUMENTACION");
+            // SecciónDevTools de la que se desea la documentación            
+            if (RequestParams("section") != null)
             {
-                EliminarPersonalizacionVistas();
-                CargarPermisosAdministracionComunidadEnViewBag();
-                var seccionDevTools = RequestParams("section");
-                ViewResult view = View();
-                ViewBag.HeaderTitle = UtilIdiomas.GetText("DEVTOOLS", "DOCUMENTACION");
-                // SecciónDevTools de la que se desea la documentación            
-                if (RequestParams("section") != null)
+                AdministracionSeccionesDevTools.SeccionesDevTools currentSection;
+                if (Enum.TryParse(RequestParams("section"), out currentSection))
                 {
-                    AdministracionSeccionesDevTools.SeccionesDevTools currentSection;
-                    if (Enum.TryParse(RequestParams("section"), out currentSection))
+                    switch (currentSection)
                     {
-                        switch (currentSection)
-                        {
-                            case AdministracionSeccionesDevTools.SeccionesDevTools.Comunidad:
-                                // Documentación padre de Información General de la Comunidad
-                                view = View("Index_InformacionGeneral.cshtml");
-                                // Establecer el título según el parámetro pasado vía URL
-                                ViewBag.HeaderTitle = "Administración de Comunidad";
-                                break;
-                        }
+                        case AdministracionSeccionesDevTools.SeccionesDevTools.Comunidad:
+                            // Documentación padre de Información General de la Comunidad
+                            view = View("Index_InformacionGeneral.cshtml");
+                            // Establecer el título según el parámetro pasado vía URL
+                            ViewBag.HeaderTitle = "Administración de Comunidad";
+                            break;
                     }
                 }
-
-                ViewBag.BodyClassPestanya = "meta-administrador documentationPage";
-                ViewBag.ActiveSection = AdministracionSeccionesDevTools.SeccionesDevTools.Documentacion;
-                // Tener en cuenta el parámetro pasado vía URL
-                ViewBag.ActiveSubSection = AdministracionSeccionesDevTools.SubSeccionesDevTools.Documentacion_Comunidad;
-                // Establecer el título para el header de DevTools
-                ViewBag.HeaderParentTitle = UtilIdiomas.GetText("DEVTOOLS", "DOCUMENTACION");
-
-
-                // Activar la visualización del icono de la documentación de la sección
-                ViewBag.showDocumentationByDefault = "true";
-
-                return View();
             }
 
-            return Redirect(mControladorBase.UrlsSemanticas.ObtenerURLComunidad(mControladorBase.UtilIdiomas, mControladorBase.BaseURLIdioma, mControladorBase.ProyectoSeleccionado.NombreCorto));            
+            ViewBag.BodyClassPestanya = "meta-administrador documentationPage";
+            ViewBag.ActiveSection = AdministracionSeccionesDevTools.SeccionesDevTools.Documentacion;
+            // Tener en cuenta el parámetro pasado vía URL
+            ViewBag.ActiveSubSection = AdministracionSeccionesDevTools.SubSeccionesDevTools.Documentacion_Comunidad;
+            // Establecer el título para el header de DevTools
+            ViewBag.HeaderParentTitle = UtilIdiomas.GetText("DEVTOOLS", "DOCUMENTACION");
+
+
+            // Activar la visualización del icono de la documentación de la sección
+            ViewBag.showDocumentationByDefault = "true";
+
+            return View();
         }
+
+        return Redirect(mControladorBase.UrlsSemanticas.ObtenerURLComunidad(mControladorBase.UtilIdiomas, mControladorBase.BaseURLIdioma, mControladorBase.ProyectoSeleccionado.NombreCorto));
     }
 }

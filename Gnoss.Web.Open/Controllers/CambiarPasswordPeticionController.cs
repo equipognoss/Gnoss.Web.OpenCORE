@@ -33,254 +33,255 @@ using Serilog.Core;
 using System;
 using System.Linq;
 
-namespace Es.Riam.Gnoss.Web.MVC.Controllers
+namespace Es.Riam.Gnoss.Web.MVC.Controllers;
+
+/// <summary>
+/// View model de las pagina de busqueda
+/// </summary>
+[Serializable]
+public class CambiarPasswordPeticionViewModel
 {
     /// <summary>
-    /// View model de las pagina de busqueda
+    /// Nombre de la pagina de busqueda
     /// </summary>
-    [Serializable]
-    public class CambiarPasswordPeticionViewModel
-    {
-        /// <summary>
-        /// Nombre de la pagina de busqueda
-        /// </summary>
-        public string UrlAceptar { get; set; }
-        /// <summary>
-        /// Html de los resultados de la busqueda
-        /// </summary>
-        public string UrlRechazar { get; set; }
+    public string UrlAceptar { get; set; }
+    /// <summary>
+    /// Html de los resultados de la busqueda
+    /// </summary>
+    public string UrlRechazar { get; set; }
 
-    }
-    [CabecerasCsp]
-    public class CambiarPasswordPeticionController : ControllerBaseWeb
+}
+
+[CabecerasCsp]
+public class CambiarPasswordPeticionController : ControllerBaseWeb
+{
+    private ILogger mlogger;
+    private ILoggerFactory mLoggerFactory;
+
+    public CambiarPasswordPeticionController(LoggingService loggingService, ConfigService configService, EntityContext entityContext, RedisCacheWrapper redisCacheWrapper, GnossCache gnossCache, VirtuosoAD virtuosoAD, IHttpContextAccessor httpContextAccessor, ICompositeViewEngine viewEngine, EntityContextBASE entityContextBASE, IWebHostEnvironment env, IUtilServicioIntegracionContinua utilServicioIntegracionContinua, IServicesUtilVirtuosoAndReplication servicesUtilVirtuosoAndReplication, IOAuth oAuth, IHostApplicationLifetime appLifetime, IAvailableServices availableServices, ILogger<CambiarPasswordPeticionController> logger, ILoggerFactory loggerFactory)
+        : base(loggingService, configService, entityContext, redisCacheWrapper, gnossCache, virtuosoAD, httpContextAccessor, viewEngine, entityContextBASE, env, utilServicioIntegracionContinua, servicesUtilVirtuosoAndReplication, oAuth, appLifetime, availableServices, logger, loggerFactory)
     {
-        private ILogger mlogger;
-        private ILoggerFactory mLoggerFactory;
-        public CambiarPasswordPeticionController(LoggingService loggingService, ConfigService configService, EntityContext entityContext, RedisCacheWrapper redisCacheWrapper, GnossCache gnossCache, VirtuosoAD virtuosoAD, IHttpContextAccessor httpContextAccessor, ICompositeViewEngine viewEngine, EntityContextBASE entityContextBASE, IWebHostEnvironment env, IUtilServicioIntegracionContinua utilServicioIntegracionContinua, IServicesUtilVirtuosoAndReplication servicesUtilVirtuosoAndReplication, IOAuth oAuth, IHostApplicationLifetime appLifetime, IAvailableServices availableServices, ILogger<CambiarPasswordPeticionController> logger, ILoggerFactory loggerFactory)
-            : base(loggingService, configService, entityContext, redisCacheWrapper, gnossCache, virtuosoAD, httpContextAccessor, viewEngine, entityContextBASE, env,utilServicioIntegracionContinua, servicesUtilVirtuosoAndReplication, oAuth, appLifetime, availableServices,logger,loggerFactory)
+        mlogger = logger;
+        mLoggerFactory = loggerFactory;
+    }
+
+
+    [HttpGet]
+    public ActionResult Index()
+    {
+        string urlBase = BaseURLIdioma + UrlPerfil;
+        if (ProyectoSeleccionado.Clave != ProyectoAD.MetaProyecto || EsEcosistemaSinMetaProyecto)
         {
-            mlogger = logger;
-            mLoggerFactory = loggerFactory;
+            urlBase = $"{mControladorBase.UrlsSemanticas.ObtenerURLComunidad(UtilIdiomas, BaseURLIdioma, ProyectoVirtual.NombreCorto)}/";
         }
 
-
-        [HttpGet]
-        public ActionResult Index()
+        if (!mControladorBase.UsuarioActual.EsUsuarioInvitado)
         {
-            string urlBase = BaseURLIdioma + UrlPerfil;
-            if (ProyectoSeleccionado.Clave != ProyectoAD.MetaProyecto || EsEcosistemaSinMetaProyecto)
-            {
-                urlBase = $"{mControladorBase.UrlsSemanticas.ObtenerURLComunidad(UtilIdiomas, BaseURLIdioma, ProyectoVirtual.NombreCorto)}/";
-            }
+            return new RedirectResult(urlBase);
+        }
+        else if (RequestParams("usuarioID") == null)
+        {
+            return View("NoUsuario");
+        }
+        else if (RequestParams("peticionID") == null)
+        {
+            return View("NoPeticion");
+        }
+        else
+        {
+            Guid UsuarioID = new Guid(RequestParams("usuarioID"));
+            Guid PeticionID = new Guid(RequestParams("peticionID"));
 
-            if (!mControladorBase.UsuarioActual.EsUsuarioInvitado)
-            {
-                return new RedirectResult(urlBase);
-            }
-            else if (RequestParams("usuarioID") == null)
-            {
-                return View("NoUsuario");
-            }
-            else if (RequestParams("peticionID") == null)
+            PeticionCN peticionCN = new PeticionCN(mEntityContext, mLoggingService, mConfigService, mServicesUtilVirtuosoAndReplication, mLoggerFactory.CreateLogger<PeticionCN>(), mLoggerFactory);
+            GestionPeticiones gestionPeticion = new GestionPeticiones(peticionCN.ObtenerPeticionPorUsuarioIDyTipo(UsuarioID, TipoPeticion.CambioPassword, true), mLoggingService, mEntityContext, mLoggerFactory.CreateLogger<GestionPeticiones>(), mLoggerFactory);
+            peticionCN.Dispose();
+
+            UsuarioCN usuCN = new UsuarioCN(mEntityContext, mLoggingService, mConfigService, mServicesUtilVirtuosoAndReplication, mLoggerFactory.CreateLogger<UsuarioCN>(), mLoggerFactory);
+            DataWrapperUsuario dataWrapperUsuario = usuCN.ObtenerUsuarioCompletoPorID(UsuarioID);
+            usuCN.Dispose();
+            GestionUsuarios gestorUsuario = new GestionUsuarios(dataWrapperUsuario, mLoggingService, mEntityContext, mConfigService, mLoggerFactory.CreateLogger<GestionUsuarios>(), mLoggerFactory);
+
+            if (!gestionPeticion.ListaPeticiones.ContainsKey(PeticionID) || gestorUsuario.DataWrapperUsuario.ListaUsuario.Count == 0)
             {
                 return View("NoPeticion");
             }
-            else
+        }
+
+        urlBase += $"{UtilIdiomas.GetText("URLSEM", "CAMBIARPASSWORD")}/{UtilIdiomas.GetText("URLSEM", "PETICION")}/{RequestParams("peticionID")}/{UtilIdiomas.GetText("URLSEM", "USUARIO")}/{RequestParams("usuarioID")}";
+
+        CambiarPasswordPeticionViewModel paginaModel = new CambiarPasswordPeticionViewModel();
+        paginaModel.UrlAceptar = $"{urlBase}/accept";
+        paginaModel.UrlRechazar = $"{urlBase}/reject";
+
+        return View(paginaModel);
+    }
+
+    [HttpPost]
+    public ActionResult ChangePassword(string User, string Password, string PasswordConfirmed)
+    {
+        string error = string.Empty;
+
+        if (!string.IsNullOrEmpty(User) && !string.IsNullOrEmpty(Password) && Password.Equals(PasswordConfirmed))
+        {
+            if ((RequestParams("usuarioID") != null) && (RequestParams("peticionID") != null))
             {
                 Guid UsuarioID = new Guid(RequestParams("usuarioID"));
                 Guid PeticionID = new Guid(RequestParams("peticionID"));
 
-                PeticionCN peticionCN = new PeticionCN(mEntityContext, mLoggingService, mConfigService, mServicesUtilVirtuosoAndReplication, mLoggerFactory.CreateLogger<PeticionCN>(), mLoggerFactory);
-                GestionPeticiones gestionPeticion = new GestionPeticiones(peticionCN.ObtenerPeticionPorUsuarioIDyTipo(UsuarioID, TipoPeticion.CambioPassword, true), mLoggingService, mEntityContext, mLoggerFactory.CreateLogger<GestionPeticiones>(), mLoggerFactory);
-                peticionCN.Dispose();
-
-                UsuarioCN usuCN = new UsuarioCN(mEntityContext, mLoggingService, mConfigService, mServicesUtilVirtuosoAndReplication, mLoggerFactory.CreateLogger<UsuarioCN>(), mLoggerFactory);
-                DataWrapperUsuario dataWrapperUsuario = usuCN.ObtenerUsuarioCompletoPorID(UsuarioID);
-                usuCN.Dispose();
-                GestionUsuarios gestorUsuario = new GestionUsuarios(dataWrapperUsuario, mLoggingService, mEntityContext, mConfigService, mLoggerFactory.CreateLogger<GestionUsuarios>(), mLoggerFactory);
-
-                if (!gestionPeticion.ListaPeticiones.ContainsKey(PeticionID) || gestorUsuario.DataWrapperUsuario.ListaUsuario.Count == 0)
+                UsuarioCN usuarioCN = new UsuarioCN(mEntityContext, mLoggingService, mConfigService, mServicesUtilVirtuosoAndReplication, mLoggerFactory.CreateLogger<UsuarioCN>(), mLoggerFactory);
+                PersonaCN personaCN = new PersonaCN(mEntityContext, mLoggingService, mConfigService, mServicesUtilVirtuosoAndReplication, mLoggerFactory.CreateLogger<PersonaCN>(), mLoggerFactory);
+                string email = personaCN.ObtenerEmailPersonalPorUsuario(UsuarioID);
+                //Comprobar si es menor
+                if (!string.IsNullOrEmpty(email))
                 {
-                    return View("NoPeticion");
-                }
-            }
+                    AD.EntityModel.Models.UsuarioDS.Usuario usuarioRow = usuarioCN.ObtenerFilaUsuarioPorLoginOEmail(email);
+                    usuarioCN.Dispose();
 
-            urlBase += $"{UtilIdiomas.GetText("URLSEM", "CAMBIARPASSWORD")}/{UtilIdiomas.GetText("URLSEM", "PETICION")}/{RequestParams("peticionID")}/{UtilIdiomas.GetText("URLSEM", "USUARIO")}/{RequestParams("usuarioID")}";
-
-            CambiarPasswordPeticionViewModel paginaModel = new CambiarPasswordPeticionViewModel();
-            paginaModel.UrlAceptar = $"{urlBase}/accept";
-            paginaModel.UrlRechazar = $"{urlBase}/reject";
-
-            return View(paginaModel);
-        }
-
-        [HttpPost]
-        public ActionResult ChangePassword(string User, string Password, string PasswordConfirmed)
-        {
-            string error = string.Empty;
-
-            if (!string.IsNullOrEmpty(User) && !string.IsNullOrEmpty(Password) && Password.Equals(PasswordConfirmed))
-            {
-                if ((RequestParams("usuarioID") != null) && (RequestParams("peticionID") != null))
-                {
-                    Guid UsuarioID = new Guid(RequestParams("usuarioID"));
-                    Guid PeticionID = new Guid(RequestParams("peticionID"));
-
-                    UsuarioCN usuarioCN = new UsuarioCN(mEntityContext, mLoggingService, mConfigService, mServicesUtilVirtuosoAndReplication, mLoggerFactory.CreateLogger<UsuarioCN>(), mLoggerFactory);
-                    PersonaCN personaCN = new PersonaCN(mEntityContext, mLoggingService, mConfigService, mServicesUtilVirtuosoAndReplication, mLoggerFactory.CreateLogger<PersonaCN>(), mLoggerFactory);
-                    string email = personaCN.ObtenerEmailPersonalPorUsuario(UsuarioID);
-                    //Comprobar si es menor
-                    if (!string.IsNullOrEmpty(email))
+                    // Comprobación de que el User es el Login o el Email del usuario y de que existe una persona con ese usuarioID y ese Email
+                    if (usuarioRow.Login.ToLower().Equals(User.ToLower()) || email.ToLower().Equals(User.ToLower()))
                     {
-                        AD.EntityModel.Models.UsuarioDS.Usuario usuarioRow = usuarioCN.ObtenerFilaUsuarioPorLoginOEmail(email);
-                        usuarioCN.Dispose();
-
-                        // Comprobación de que el User es el Login o el Email del usuario y de que existe una persona con ese usuarioID y ese Email
-                        if (usuarioRow.Login.ToLower().Equals(User.ToLower()) || email.ToLower().Equals(User.ToLower()))
-                        {
-                            if (!personaCN.ComprobarEmailUsuario(email, UsuarioID))
-                            {
-                                error = UtilIdiomas.GetText("CONFIRMACIONCAMBIOPASSWORD", "TITULONOUSUARIO");
-                            }
-                        }
-                        else
+                        if (!personaCN.ComprobarEmailUsuario(email, UsuarioID))
                         {
                             error = UtilIdiomas.GetText("CONFIRMACIONCAMBIOPASSWORD", "TITULONOUSUARIO");
                         }
                     }
                     else
                     {
-                        AD.EntityModel.Models.UsuarioDS.Usuario usuarioRow = usuarioCN.ObtenerFilaUsuarioPorLoginOEmail(User);
-                        usuarioCN.Dispose();
-
-                        if (usuarioRow == null)
-                        {
-                            error = UtilIdiomas.GetText("CONFIRMACIONCAMBIOPASSWORD", "TITULONOUSUARIO");
-                        }
+                        error = UtilIdiomas.GetText("CONFIRMACIONCAMBIOPASSWORD", "TITULONOUSUARIO");
                     }
+                }
+                else
+                {
+                    AD.EntityModel.Models.UsuarioDS.Usuario usuarioRow = usuarioCN.ObtenerFilaUsuarioPorLoginOEmail(User);
+                    usuarioCN.Dispose();
 
-                    if (string.IsNullOrEmpty(error))
+                    if (usuarioRow == null)
                     {
+                        error = UtilIdiomas.GetText("CONFIRMACIONCAMBIOPASSWORD", "TITULONOUSUARIO");
+                    }
+                }
+
+                if (string.IsNullOrEmpty(error))
+                {
+                    try
+                    {
+                        UsuarioCN.ValidarFormatoPassword(Password);
+                    }
+                    catch (ErrorDatoNoValido)
+                    {
+                        error = UtilIdiomas.GetText("CONFIRMACIONCAMBIOPASSWORD", "FORMATONOVALIDO");
+                    }
+                }
+                personaCN.Dispose();
+
+                if (string.IsNullOrEmpty(error))
+                {
+                    PeticionCN peticionCN = new PeticionCN(mEntityContext, mLoggingService, mConfigService, mServicesUtilVirtuosoAndReplication, mLoggerFactory.CreateLogger<PeticionCN>(), mLoggerFactory);
+                    GestionPeticiones gestionPeticion = new GestionPeticiones(peticionCN.ObtenerPeticionPorUsuarioIDyTipo(UsuarioID, TipoPeticion.CambioPassword, true), mLoggingService, mEntityContext, mLoggerFactory.CreateLogger<GestionPeticiones>(), mLoggerFactory);
+                    peticionCN.Dispose();
+
+                    UsuarioCN usuCN = new UsuarioCN(mEntityContext, mLoggingService, mConfigService, mServicesUtilVirtuosoAndReplication, mLoggerFactory.CreateLogger<UsuarioCN>(), mLoggerFactory);
+                    DataWrapperUsuario dataWrapperUsuario = usuCN.ObtenerUsuarioCompletoPorID(UsuarioID);
+                    usuCN.Dispose();
+
+                    if (gestionPeticion.ListaPeticiones.ContainsKey(PeticionID) && dataWrapperUsuario.ListaUsuario.Count > 0)
+                    {
+                        Peticion peticion = gestionPeticion.ListaPeticiones[PeticionID];
+                        peticion.FilaPeticion.FechaProcesado = DateTime.Now;
+                        peticion.FilaPeticion.Estado = (short)EstadoPeticion.Aceptada;
+
                         try
                         {
-                            UsuarioCN.ValidarFormatoPassword(Password);
+                            JsonEstado jsonEstadoEditarPass = ControladorIdentidades.AccionEnServicioExternoEcosistema(TipoAccionExterna.EditarPassword, ProyectoSeleccionado.Clave, UsuarioID, "", "", User, Password, GestorParametroAplicacion, null, null, null, null);
+
+                            CambiarContrasenyaUsuario(dataWrapperUsuario, Password);
+                            UsuarioCL usuarioCL = new UsuarioCL(mEntityContext, mLoggingService, mRedisCacheWrapper, mConfigService, mServicesUtilVirtuosoAndReplication, mLoggerFactory.CreateLogger<UsuarioCL>(), mLoggerFactory);
+                            usuarioCL.DesbloquearUsuario(UsuarioID);
+                            usuarioCL.Dispose();
+
+                            return GnossResultOK();
                         }
-                        catch (ErrorDatoNoValido)
+                        catch (Exception ex)
                         {
-                            error = UtilIdiomas.GetText("CONFIRMACIONCAMBIOPASSWORD", "FORMATONOVALIDO");
-                        }
-                    }
-                    personaCN.Dispose();
-
-                    if (string.IsNullOrEmpty(error))
-                    {
-                        PeticionCN peticionCN = new PeticionCN(mEntityContext, mLoggingService, mConfigService, mServicesUtilVirtuosoAndReplication, mLoggerFactory.CreateLogger<PeticionCN>(), mLoggerFactory);
-                        GestionPeticiones gestionPeticion = new GestionPeticiones(peticionCN.ObtenerPeticionPorUsuarioIDyTipo(UsuarioID, TipoPeticion.CambioPassword, true), mLoggingService, mEntityContext, mLoggerFactory.CreateLogger<GestionPeticiones>(), mLoggerFactory);
-                        peticionCN.Dispose();
-
-                        UsuarioCN usuCN = new UsuarioCN(mEntityContext, mLoggingService, mConfigService, mServicesUtilVirtuosoAndReplication, mLoggerFactory.CreateLogger<UsuarioCN>(), mLoggerFactory);
-                        DataWrapperUsuario dataWrapperUsuario = usuCN.ObtenerUsuarioCompletoPorID(UsuarioID);
-                        usuCN.Dispose();
-
-                        if (gestionPeticion.ListaPeticiones.ContainsKey(PeticionID) && dataWrapperUsuario.ListaUsuario.Count > 0)
-                        {
-                            Peticion peticion = gestionPeticion.ListaPeticiones[PeticionID];
-                            peticion.FilaPeticion.FechaProcesado = DateTime.Now;
-                            peticion.FilaPeticion.Estado = (short)EstadoPeticion.Aceptada;
-
-                            try
-                            {
-                                JsonEstado jsonEstadoEditarPass = ControladorIdentidades.AccionEnServicioExternoEcosistema(TipoAccionExterna.EditarPassword, ProyectoSeleccionado.Clave, UsuarioID, "", "", User, Password, GestorParametroAplicacion, null, null, null, null);
-
-                                CambiarContrasenyaUsuario(dataWrapperUsuario, Password);
-                                UsuarioCL usuarioCL = new UsuarioCL(mEntityContext, mLoggingService, mRedisCacheWrapper, mConfigService, mServicesUtilVirtuosoAndReplication, mLoggerFactory.CreateLogger<UsuarioCL>(), mLoggerFactory);
-                                usuarioCL.DesbloquearUsuario(UsuarioID);
-                                usuarioCL.Dispose();
-
-                                return GnossResultOK();
-                            }
-                            catch (Exception ex)
-                            {
-                                mLoggingService.GuardarLogError(ex, mlogger);
-                            }
+                            mLoggingService.GuardarLogError(ex, mlogger);
                         }
                     }
                 }
             }
-            else
+        }
+        else
+        {
+            if (string.IsNullOrEmpty(User))
             {
-                if (string.IsNullOrEmpty(User))
-                {
-                    error = UtilIdiomas.GetText("CONFIRMACIONCAMBIOPASSWORD", "NOUSUARIO");
-                }
-                else if (string.IsNullOrEmpty(Password))
-                {
-                    error = UtilIdiomas.GetText("CONFIRMACIONCAMBIOPASSWORD", "NOPASSWORD");
-                }
-                else if (!Password.Equals(PasswordConfirmed))
-                {
-                    error = UtilIdiomas.GetText("CONFIRMACIONCAMBIOPASSWORD", "PASSWORDNOIGUALES");
-                }
+                error = UtilIdiomas.GetText("CONFIRMACIONCAMBIOPASSWORD", "NOUSUARIO");
             }
-
-            return GnossResultERROR(error);
-        }
-
-        [HttpPost]
-        public ActionResult Reject()
-        {
-            if ((RequestParams("usuarioID") != null) && (RequestParams("peticionID") != null))
+            else if (string.IsNullOrEmpty(Password))
             {
-                bool error = false;
-
-                Guid UsuarioID = new Guid(RequestParams("usuarioID"));
-                Guid PeticionID = new Guid(RequestParams("peticionID"));
-
-                PeticionCN peticionCN = new PeticionCN(mEntityContext, mLoggingService, mConfigService, mServicesUtilVirtuosoAndReplication, mLoggerFactory.CreateLogger<PeticionCN>(), mLoggerFactory);
-                GestionPeticiones gestionPeticion = new GestionPeticiones(peticionCN.ObtenerPeticionPorUsuarioIDyTipo(UsuarioID, TipoPeticion.CambioPassword, true), mLoggingService, mEntityContext, mLoggerFactory.CreateLogger<GestionPeticiones>(), mLoggerFactory);
-
-                Peticion peticion = gestionPeticion.ListaPeticiones[PeticionID];
-                peticion.FilaPeticion.FechaProcesado = DateTime.Now;
-                peticion.FilaPeticion.Estado = (short)EstadoPeticion.Rechazada;
-
-                try
-                {
-                    peticionCN.ActualizarBD();
-                }
-                catch (Exception)
-                {
-                    error = true;
-                }
-                peticionCN.Dispose();
-
-                if (!error)
-                {
-                    return GnossResultOK();
-                }
+                error = UtilIdiomas.GetText("CONFIRMACIONCAMBIOPASSWORD", "NOPASSWORD");
             }
-            return GnossResultERROR();
-        }
-
-        private void CambiarContrasenyaUsuario(DataWrapperUsuario pDataWrapperUsuario, string pNuevoPassword)
-        {
-            UsuarioCN usuarioCN = new UsuarioCN(mEntityContext, mLoggingService, mConfigService, mServicesUtilVirtuosoAndReplication, mLoggerFactory.CreateLogger<UsuarioCN>(), mLoggerFactory);
-            usuarioCN.EstablecerPasswordPropioUsuario(pDataWrapperUsuario.ListaUsuario.FirstOrDefault(), pNuevoPassword);
-            usuarioCN.Dispose();
-        }
-
-        #region Propiedades
-
-        /// <summary>
-        /// Obtiene o establece si el usuario invitado puede ver esta página
-        /// </summary>
-        public override bool PaginaVisibleEnPrivada
-        {
-            get
+            else if (!Password.Equals(PasswordConfirmed))
             {
-                return true;
+                error = UtilIdiomas.GetText("CONFIRMACIONCAMBIOPASSWORD", "PASSWORDNOIGUALES");
             }
         }
 
-        #endregion
+        return GnossResultERROR(error);
     }
+
+    [HttpPost]
+    public ActionResult Reject()
+    {
+        if ((RequestParams("usuarioID") != null) && (RequestParams("peticionID") != null))
+        {
+            bool error = false;
+
+            Guid UsuarioID = new Guid(RequestParams("usuarioID"));
+            Guid PeticionID = new Guid(RequestParams("peticionID"));
+
+            PeticionCN peticionCN = new PeticionCN(mEntityContext, mLoggingService, mConfigService, mServicesUtilVirtuosoAndReplication, mLoggerFactory.CreateLogger<PeticionCN>(), mLoggerFactory);
+            GestionPeticiones gestionPeticion = new GestionPeticiones(peticionCN.ObtenerPeticionPorUsuarioIDyTipo(UsuarioID, TipoPeticion.CambioPassword, true), mLoggingService, mEntityContext, mLoggerFactory.CreateLogger<GestionPeticiones>(), mLoggerFactory);
+
+            Peticion peticion = gestionPeticion.ListaPeticiones[PeticionID];
+            peticion.FilaPeticion.FechaProcesado = DateTime.Now;
+            peticion.FilaPeticion.Estado = (short)EstadoPeticion.Rechazada;
+
+            try
+            {
+                peticionCN.ActualizarBD();
+            }
+            catch (Exception)
+            {
+                error = true;
+            }
+            peticionCN.Dispose();
+
+            if (!error)
+            {
+                return GnossResultOK();
+            }
+        }
+        return GnossResultERROR();
+    }
+
+    private void CambiarContrasenyaUsuario(DataWrapperUsuario pDataWrapperUsuario, string pNuevoPassword)
+    {
+        UsuarioCN usuarioCN = new UsuarioCN(mEntityContext, mLoggingService, mConfigService, mServicesUtilVirtuosoAndReplication, mLoggerFactory.CreateLogger<UsuarioCN>(), mLoggerFactory);
+        usuarioCN.EstablecerPasswordPropioUsuario(pDataWrapperUsuario.ListaUsuario.FirstOrDefault(), pNuevoPassword);
+        usuarioCN.Dispose();
+    }
+
+    #region Propiedades
+
+    /// <summary>
+    /// Obtiene o establece si el usuario invitado puede ver esta página
+    /// </summary>
+    public override bool PaginaVisibleEnPrivada
+    {
+        get
+        {
+            return true;
+        }
+    }
+
+    #endregion
 }

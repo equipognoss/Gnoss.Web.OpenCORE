@@ -34,270 +34,271 @@ using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using Es.Riam.Gnoss.Web.MVC.Controllers.Administracion;
 
-namespace Gnoss.Web.Controllers
+namespace Gnoss.Web.Controllers;
+
+public class SharepointController : ControllerBaseWeb
 {
-    public class SharepointController : ControllerBaseWeb
+    private string tenantID = "";
+    private string clientID = "";
+    private string clientSecret = "";
+    private string baseUrl = "https://graph.microsoft.com/v1.0/";
+    private string microsoftLoginEndpoint = "https://login.microsoftonline.com/common/oauth2/v2.0/token";
+    private string mToken = "";
+    private string mTokenCreadorRecurso = "";
+    private bool mEsEnlaceSharepoint;
+    private string urlFichero;
+    private Guid documentoID;
+    private ILogger mlogger;
+    private ILoggerFactory mLoggerFactory;
+
+    public string Token
     {
-        private string tenantID = "";
-        private string clientID = "";
-        private string clientSecret = "";
-        private string baseUrl = "https://graph.microsoft.com/v1.0/";
-        private string microsoftLoginEndpoint = "https://login.microsoftonline.com/common/oauth2/v2.0/token";
-        private string mToken = "";
-        private string mTokenCreadorRecurso = "";
-        private bool mEsEnlaceSharepoint;
-        private string urlFichero;
-        private Guid documentoID;
-        private ILogger mlogger;
-        private ILoggerFactory mLoggerFactory;
-        public string Token
+        get { return mToken; }
+        set { mToken = value; }
+    }
+
+    public string TokenCreadorRecurso
+    {
+        get { return mTokenCreadorRecurso; }
+        set { mTokenCreadorRecurso = value; }
+    }
+
+    public SharepointController(string documentoID, LoggingService loggingService, ConfigService configService, EntityContext entityContext, RedisCacheWrapper redisCacheWrapper, GnossCache gnossCache, VirtuosoAD virtuosoAD, IHttpContextAccessor httpContextAccessor, ICompositeViewEngine viewEngine, EntityContextBASE entityContextBASE, IWebHostEnvironment env, IUtilServicioIntegracionContinua utilServicioIntegracionContinua, IServicesUtilVirtuosoAndReplication servicesUtilVirtuosoAndReplication, IOAuth oAuth, IHostApplicationLifetime appLifetime, IAvailableServices availableServices, ILogger<SharepointController> logger, ILoggerFactory loggerFactory)
+        : base(loggingService, configService, entityContext, redisCacheWrapper, gnossCache, virtuosoAD, httpContextAccessor, viewEngine, entityContextBASE, env, utilServicioIntegracionContinua, servicesUtilVirtuosoAndReplication, oAuth, appLifetime, availableServices, logger, loggerFactory)
+    {
+        mlogger = logger;
+        mLoggerFactory = loggerFactory;
+        ParametroAplicacionCN parametroAplicacionCN = new ParametroAplicacionCN(mEntityContext, mLoggingService, mConfigService, servicesUtilVirtuosoAndReplication, mLoggerFactory.CreateLogger<ParametroAplicacionCN>(), mLoggerFactory);
+
+        tenantID = parametroAplicacionCN.ObtenerParametroAplicacion("SharepointTenantID");
+        clientSecret = parametroAplicacionCN.ObtenerParametroAplicacion("SharepointClientSecret");
+        clientID = parametroAplicacionCN.ObtenerParametroAplicacion("SharepointClientID");
+
+        if (!string.IsNullOrEmpty(documentoID))
         {
-            get { return mToken; }
-            set { mToken = value; }
+            this.documentoID = new Guid(documentoID);
         }
-
-        public string TokenCreadorRecurso
+        else
         {
-            get { return mTokenCreadorRecurso; }
-            set { mTokenCreadorRecurso = value; }
+            this.documentoID = new Guid();
         }
+    }
 
-        public SharepointController(string documentoID, LoggingService loggingService, ConfigService configService, EntityContext entityContext, RedisCacheWrapper redisCacheWrapper, GnossCache gnossCache, VirtuosoAD virtuosoAD, IHttpContextAccessor httpContextAccessor, ICompositeViewEngine viewEngine, EntityContextBASE entityContextBASE, IWebHostEnvironment env, IUtilServicioIntegracionContinua utilServicioIntegracionContinua, IServicesUtilVirtuosoAndReplication servicesUtilVirtuosoAndReplication, IOAuth oAuth, IHostApplicationLifetime appLifetime, IAvailableServices availableServices, ILogger<SharepointController> logger, ILoggerFactory loggerFactory)
-            : base(loggingService, configService, entityContext, redisCacheWrapper, gnossCache, virtuosoAD, httpContextAccessor, viewEngine, entityContextBASE, env, utilServicioIntegracionContinua, servicesUtilVirtuosoAndReplication, oAuth, appLifetime, availableServices,logger,loggerFactory)
+    public string RenovarToken(string pRefreshToken, Guid pUsuarioID)
+    {
+        try
         {
-            mlogger = logger;
-            mLoggerFactory = loggerFactory;
-            ParametroAplicacionCN parametroAplicacionCN = new ParametroAplicacionCN(mEntityContext, mLoggingService, mConfigService, servicesUtilVirtuosoAndReplication, mLoggerFactory.CreateLogger<ParametroAplicacionCN>(), mLoggerFactory);
-
-            tenantID = parametroAplicacionCN.ObtenerParametroAplicacion("SharepointTenantID");
-            clientSecret = parametroAplicacionCN.ObtenerParametroAplicacion("SharepointClientSecret");
-            clientID = parametroAplicacionCN.ObtenerParametroAplicacion("SharepointClientID");
-            
-            if (!string.IsNullOrEmpty(documentoID))
-            {
-                this.documentoID = new Guid(documentoID);
-            }
-            else
-            {
-                this.documentoID = new Guid();
-            }                      
-        }
-
-        public string RenovarToken(string pRefreshToken, Guid pUsuarioID)
-        {
-            try
-            {
-                string peticion = $"{microsoftLoginEndpoint}";
-                string requestParameters = $"client_id={clientID}&grant_type=refresh_token&refresh_token={pRefreshToken}&client_secret={clientSecret}";
-                byte[] byteData = Encoding.UTF8.GetBytes(requestParameters);
-                string response = UtilWeb.WebRequest("POST", peticion, byteData);
-                dynamic respuestaObj = JsonConvert.DeserializeObject(response);
-                //Almacenamos los nuevos tokens en BD (los tokens de refresco duran 90 dias)
-                string token = respuestaObj.access_token;
-                string refreshTokenNuevo = respuestaObj.refresh_token;
-
-                ActualizarTokensUsuario(pUsuarioID, token, refreshTokenNuevo);
-
-                return token;
-            }
-            catch (Exception ex)
-            {
-                GuardarLogError($"Se ha producido un error al renovar el Token de SharePoint: {ex.Message}");
-                return "";
-            }
-            
-        }
-
-        public void ActualizarTokensUsuario(Guid pUsuarioID, string pToken, string pTokenRefresco)
-        {
-            UsuarioVinculadoLoginRedesSociales usuarioSP = mEntityContext.UsuarioVinculadoLoginRedesSociales.Where(parametroApp => parametroApp.UsuarioID.Equals(pUsuarioID) && parametroApp.TipoRedSocial == 6).FirstOrDefault();
-            UsuarioVinculadoLoginRedesSociales usuarioRefresco = mEntityContext.UsuarioVinculadoLoginRedesSociales.Where(parametroApp => parametroApp.UsuarioID.Equals(pUsuarioID) && parametroApp.TipoRedSocial == 7).FirstOrDefault();
-
-            usuarioSP.IDenRedSocial = pToken;
-            usuarioRefresco.IDenRedSocial = pTokenRefresco;
-            mEntityContext.UsuarioVinculadoLoginRedesSociales.Update(usuarioSP);
-            mEntityContext.UsuarioVinculadoLoginRedesSociales.Update(usuarioRefresco);
-            mEntityContext.SaveChanges();
-        }
-
-        public bool ComprobarValidezToken(string token)
-        {
-            string peticionComprobarToken = $"{baseUrl}me";
-            string response = UtilWeb.WebRequest("GET", peticionComprobarToken, token, null);
-
-            if (response != "")
-            {
-                return true;
-            }
-            
-            return false;
-        }
-
-        public string CodificarUrl(string url)
-        {
-            string[] enlaceConNombre = url.Split("|||");
-            string enlace = url;
-
-            if (enlaceConNombre.Length > 1)
-            {
-                enlace = enlaceConNombre[0];
-            }
-
-            string base64Value = System.Convert.ToBase64String(System.Text.Encoding.UTF8.GetBytes(enlace));
-            string encodedUrl = "u!" + base64Value.TrimEnd('=').Replace('/', '_').Replace('+', '-');
-
-            return encodedUrl;
-        }
-
-        public string ExtraerNombreFichero(string urlCodificada)
-        {
-            string peticion = $"{baseUrl}shares/{urlCodificada}";
-            string response = UtilWeb.WebRequest("GET", peticion, mToken, null);
+            string peticion = $"{microsoftLoginEndpoint}";
+            string requestParameters = $"client_id={clientID}&grant_type=refresh_token&refresh_token={pRefreshToken}&client_secret={clientSecret}";
+            byte[] byteData = Encoding.UTF8.GetBytes(requestParameters);
+            string response = UtilWeb.WebRequest("POST", peticion, byteData);
             dynamic respuestaObj = JsonConvert.DeserializeObject(response);
-            string nombre = respuestaObj.name;
+            //Almacenamos los nuevos tokens en BD (los tokens de refresco duran 90 dias)
+            string token = respuestaObj.access_token;
+            string refreshTokenNuevo = respuestaObj.refresh_token;
 
-            return nombre;
+            ActualizarTokensUsuario(pUsuarioID, token, refreshTokenNuevo);
+
+            return token;
         }
-
-        public string ObtenerNombreFichero(string url)
+        catch (Exception ex)
         {
-            string urlCodificada = CodificarUrl(url);
-            string peticion = $"{baseUrl}shares/{urlCodificada}";
-            string response = UtilWeb.WebRequest("GET", peticion, mToken, null);
-            dynamic respuestaObj = JsonConvert.DeserializeObject(response);
-            string nombre = respuestaObj.name;
-
-            return nombre;
+            GuardarLogError($"Se ha producido un error al renovar el Token de SharePoint: {ex.Message}");
+            return "";
         }
 
-        public string ExtraerExtensionFicheroAPI(string url)
+    }
+
+    public void ActualizarTokensUsuario(Guid pUsuarioID, string pToken, string pTokenRefresco)
+    {
+        UsuarioVinculadoLoginRedesSociales usuarioSP = mEntityContext.UsuarioVinculadoLoginRedesSociales.Where(parametroApp => parametroApp.UsuarioID.Equals(pUsuarioID) && parametroApp.TipoRedSocial == 6).FirstOrDefault();
+        UsuarioVinculadoLoginRedesSociales usuarioRefresco = mEntityContext.UsuarioVinculadoLoginRedesSociales.Where(parametroApp => parametroApp.UsuarioID.Equals(pUsuarioID) && parametroApp.TipoRedSocial == 7).FirstOrDefault();
+
+        usuarioSP.IDenRedSocial = pToken;
+        usuarioRefresco.IDenRedSocial = pTokenRefresco;
+        mEntityContext.UsuarioVinculadoLoginRedesSociales.Update(usuarioSP);
+        mEntityContext.UsuarioVinculadoLoginRedesSociales.Update(usuarioRefresco);
+        mEntityContext.SaveChanges();
+    }
+
+    public bool ComprobarValidezToken(string token)
+    {
+        string peticionComprobarToken = $"{baseUrl}me";
+        string response = UtilWeb.WebRequest("GET", peticionComprobarToken, token, null);
+
+        if (response != "")
         {
-            string urlCodificada = CodificarUrl(url);
-            string nombreFichero = ExtraerNombreFichero(urlCodificada);
-            int ultimoPunto = nombreFichero.LastIndexOf(".");
-            string extension = nombreFichero.Substring(ultimoPunto);
-
-            return extension;
-
+            return true;
         }
-        public string ExtraerNombreSinExtension(string url)
+
+        return false;
+    }
+
+    public string CodificarUrl(string url)
+    {
+        string[] enlaceConNombre = url.Split("|||");
+        string enlace = url;
+
+        if (enlaceConNombre.Length > 1)
         {
-            string urlCodificada = CodificarUrl(url);
-            string peticion = $"{baseUrl}shares/{urlCodificada}";
-            string response = UtilWeb.WebRequest("GET", peticion, mToken, null);
-            dynamic respuestaObj = JsonConvert.DeserializeObject(response);
-            string nombreCompleto = respuestaObj.name;
-            int punto = nombreCompleto.LastIndexOf(".");
-            string nombre = nombreCompleto.Substring(0, punto);
-
-            return nombre;
+            enlace = enlaceConNombre[0];
         }
 
-        public string GuardarArchivoDesdeAPI(string url)
+        string base64Value = System.Convert.ToBase64String(System.Text.Encoding.UTF8.GetBytes(enlace));
+        string encodedUrl = "u!" + base64Value.TrimEnd('=').Replace('/', '_').Replace('+', '-');
+
+        return encodedUrl;
+    }
+
+    public string ExtraerNombreFichero(string urlCodificada)
+    {
+        string peticion = $"{baseUrl}shares/{urlCodificada}";
+        string response = UtilWeb.WebRequest("GET", peticion, mToken, null);
+        dynamic respuestaObj = JsonConvert.DeserializeObject(response);
+        string nombre = respuestaObj.name;
+
+        return nombre;
+    }
+
+    public string ObtenerNombreFichero(string url)
+    {
+        string urlCodificada = CodificarUrl(url);
+        string peticion = $"{baseUrl}shares/{urlCodificada}";
+        string response = UtilWeb.WebRequest("GET", peticion, mToken, null);
+        dynamic respuestaObj = JsonConvert.DeserializeObject(response);
+        string nombre = respuestaObj.name;
+
+        return nombre;
+    }
+
+    public string ExtraerExtensionFicheroAPI(string url)
+    {
+        string urlCodificada = CodificarUrl(url);
+        string nombreFichero = ExtraerNombreFichero(urlCodificada);
+        int ultimoPunto = nombreFichero.LastIndexOf(".");
+        string extension = nombreFichero.Substring(ultimoPunto);
+
+        return extension;
+
+    }
+
+    public string ExtraerNombreSinExtension(string url)
+    {
+        string urlCodificada = CodificarUrl(url);
+        string peticion = $"{baseUrl}shares/{urlCodificada}";
+        string response = UtilWeb.WebRequest("GET", peticion, mToken, null);
+        dynamic respuestaObj = JsonConvert.DeserializeObject(response);
+        string nombreCompleto = respuestaObj.name;
+        int punto = nombreCompleto.LastIndexOf(".");
+        string nombre = nombreCompleto.Substring(0, punto);
+
+        return nombre;
+    }
+
+    public string GuardarArchivoDesdeAPI(string url)
+    {
+        string urlCodificada = CodificarUrl(url);
+        string nombreFichero;
+
+        if (url.Contains("|||") && !string.IsNullOrEmpty(url.Split("|||")[1]))
         {
-            string urlCodificada = CodificarUrl(url);
-            string nombreFichero;
-
-            if (url.Contains("|||") && !string.IsNullOrEmpty(url.Split("|||")[1]))
-            {
-                nombreFichero = url.Split("|||")[1];
-            }
-            else
-            {
-                nombreFichero = ExtraerNombreFichero(urlCodificada);
-            }
-
-            string peticion = $"{baseUrl}shares/{urlCodificada}/root/content";
-
-            FileInfo archivoInfo = new FileInfo(nombreFichero);
-            string extensionArchivo = Path.GetExtension(archivoInfo.Name).ToLower();
-            GestionDocumental gd = new GestionDocumental(mLoggingService, mConfigService, mLoggerFactory.CreateLogger<GestionDocumental>(), mLoggerFactory);
-            gd.Url = UrlServicioWebDocumentacion;
-            
-            byte[] buffer1 = UtilWeb.WebRequestBytes("GET", peticion, null, "application/json", mToken);
-
-            gd.AdjuntarDocumento(buffer1, TipoEntidadVinculadaDocumentoTexto.BASE_RECURSOS, mControladorBase.UsuarioActual.OrganizacionID, mControladorBase.UsuarioActual.ProyectoID, documentoID, extensionArchivo);
-
-            return nombreFichero;
+            nombreFichero = url.Split("|||")[1];
         }
-
-        public bool EliminarDocumentoDeSharepoint(string pUrl, bool pEsCreadorRecurso = false)
+        else
         {
-            try
-            {
-				string token = !pEsCreadorRecurso ? mToken : mTokenCreadorRecurso;
-				string urlCodificada = CodificarUrl(pUrl);
-				string peticion = $"{baseUrl}shares/{urlCodificada}/root";
-
-				string response = UtilWeb.WebRequest("GET", peticion, token, null);
-				if (string.IsNullOrEmpty(response))
-				{
-					return false;
-				}
-				dynamic respuestaObj = JsonConvert.DeserializeObject(response);
-				string idDocumentoSharepoint = respuestaObj.id;
-				string siteId = respuestaObj.parentReference.siteId;
-
-				using (HttpClient client = new HttpClient())
-				{
-					string peticionEliminar = $"{baseUrl}sites/{siteId}/drive/items/{idDocumentoSharepoint}";
-					client.DefaultRequestHeaders.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", token);
-					HttpResponseMessage respuesta = client.DeleteAsync(peticionEliminar).GetAwaiter().GetResult();
-					if (respuesta.IsSuccessStatusCode)
-					{
-						return true;
-					}
-				}
-
-				return false;
-			}
-            catch (Exception ex)
-            {
-                mLoggingService.GuardarLogError(ex, $"Error al eliminar el documento de SharePoint. Url: {pUrl}", mlogger);
-                return false;
-            }
-            
+            nombreFichero = ExtraerNombreFichero(urlCodificada);
         }
 
-        public bool ComprobarSiEstaAlineadoConSharepoint(string url)
-        {
-            try
-            {
-                return PeticionAlineadoConSharepoint(url);
-            }
-            catch
-            {
-                if(!string.IsNullOrEmpty(mTokenCreadorRecurso) && !mTokenCreadorRecurso.Equals(mToken))
-                {
-                    try { PeticionAlineadoConSharepoint(url, true); }
-                    catch { return true; }
-                }
-                return true;
-            } 
-        }
+        string peticion = $"{baseUrl}shares/{urlCodificada}/root/content";
 
-        private bool PeticionAlineadoConSharepoint(string url, bool pEsCreadorRecurso = false)
+        FileInfo archivoInfo = new FileInfo(nombreFichero);
+        string extensionArchivo = Path.GetExtension(archivoInfo.Name).ToLower();
+        GestionDocumental gd = new GestionDocumental(mLoggingService, mConfigService, mLoggerFactory.CreateLogger<GestionDocumental>(), mLoggerFactory);
+        gd.Url = UrlServicioWebDocumentacion;
+
+        byte[] buffer1 = UtilWeb.WebRequestBytes("GET", peticion, null, "application/json", mToken);
+
+        gd.AdjuntarDocumento(buffer1, TipoEntidadVinculadaDocumentoTexto.BASE_RECURSOS, mControladorBase.UsuarioActual.OrganizacionID, mControladorBase.UsuarioActual.ProyectoID, documentoID, extensionArchivo);
+
+        return nombreFichero;
+    }
+
+    public bool EliminarDocumentoDeSharepoint(string pUrl, bool pEsCreadorRecurso = false)
+    {
+        try
         {
             string token = !pEsCreadorRecurso ? mToken : mTokenCreadorRecurso;
-
-            string urlCodificada = CodificarUrl(url);
+            string urlCodificada = CodificarUrl(pUrl);
             string peticion = $"{baseUrl}shares/{urlCodificada}/root";
+
             string response = UtilWeb.WebRequest("GET", peticion, token, null);
             if (string.IsNullOrEmpty(response))
             {
                 return false;
             }
             dynamic respuestaObj = JsonConvert.DeserializeObject(response);
+            string idDocumentoSharepoint = respuestaObj.id;
+            string siteId = respuestaObj.parentReference.siteId;
 
-            string fechaModificacionApi = respuestaObj.lastModifiedDateTime;
-            DateTime fechaModificacionSP = DateTime.Parse(fechaModificacionApi, System.Globalization.CultureInfo.InvariantCulture);
-            long fechaModificacionSharepoint = fechaModificacionSP.Ticks;
+            using (HttpClient client = new HttpClient())
+            {
+                string peticionEliminar = $"{baseUrl}sites/{siteId}/drive/items/{idDocumentoSharepoint}";
+                client.DefaultRequestHeaders.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", token);
+                HttpResponseMessage respuesta = client.DeleteAsync(peticionEliminar).GetAwaiter().GetResult();
+                if (respuesta.IsSuccessStatusCode)
+                {
+                    return true;
+                }
+            }
 
-            DocumentacionCN docCN = new DocumentacionCN(mEntityContext, mLoggingService, mConfigService, mServicesUtilVirtuosoAndReplication, mLoggerFactory.CreateLogger<DocumentacionCN>(), mLoggerFactory);
-            long fechaCreacionVersion = docCN.ObtenerFechaCreacionDocumento(documentoID);
-            return !(fechaModificacionSharepoint > fechaCreacionVersion);
+            return false;
+        }
+        catch (Exception ex)
+        {
+            mLoggingService.GuardarLogError(ex, $"Error al eliminar el documento de SharePoint. Url: {pUrl}", mlogger);
+            return false;
         }
 
+    }
+
+    public bool ComprobarSiEstaAlineadoConSharepoint(string url)
+    {
+        try
+        {
+            return PeticionAlineadoConSharepoint(url);
+        }
+        catch
+        {
+            if (!string.IsNullOrEmpty(mTokenCreadorRecurso) && !mTokenCreadorRecurso.Equals(mToken))
+            {
+                try
+                { PeticionAlineadoConSharepoint(url, true); }
+                catch { return true; }
+            }
+            return true;
+        }
+    }
+
+    private bool PeticionAlineadoConSharepoint(string url, bool pEsCreadorRecurso = false)
+    {
+        string token = !pEsCreadorRecurso ? mToken : mTokenCreadorRecurso;
+
+        string urlCodificada = CodificarUrl(url);
+        string peticion = $"{baseUrl}shares/{urlCodificada}/root";
+        string response = UtilWeb.WebRequest("GET", peticion, token, null);
+        if (string.IsNullOrEmpty(response))
+        {
+            return false;
+        }
+        dynamic respuestaObj = JsonConvert.DeserializeObject(response);
+
+        string fechaModificacionApi = respuestaObj.lastModifiedDateTime;
+        DateTime fechaModificacionSP = DateTime.Parse(fechaModificacionApi, System.Globalization.CultureInfo.InvariantCulture);
+        long fechaModificacionSharepoint = fechaModificacionSP.Ticks;
+
+        DocumentacionCN docCN = new DocumentacionCN(mEntityContext, mLoggingService, mConfigService, mServicesUtilVirtuosoAndReplication, mLoggerFactory.CreateLogger<DocumentacionCN>(), mLoggerFactory);
+        long fechaCreacionVersion = docCN.ObtenerFechaCreacionDocumento(documentoID);
+        return !(fechaModificacionSharepoint > fechaCreacionVersion);
     }
 
 }

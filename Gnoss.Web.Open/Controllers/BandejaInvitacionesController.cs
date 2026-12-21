@@ -59,90 +59,90 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 
-namespace Es.Riam.Gnoss.Web.MVC.Controllers
+namespace Es.Riam.Gnoss.Web.MVC.Controllers;
+
+public class BandejaInvitacionesController : ControllerBaseWeb
 {
-    public class BandejaInvitacionesController : ControllerBaseWeb
+    private ILogger mlogger;
+    private ILoggerFactory mLoggerFactory;
+
+    public BandejaInvitacionesController(LoggingService loggingService, ConfigService configService, EntityContext entityContext, RedisCacheWrapper redisCacheWrapper, GnossCache gnossCache, VirtuosoAD virtuosoAD, IHttpContextAccessor httpContextAccessor, ICompositeViewEngine viewEngine, EntityContextBASE entityContextBASE, IWebHostEnvironment env, IUtilServicioIntegracionContinua utilServicioIntegracionContinua, IServicesUtilVirtuosoAndReplication servicesUtilVirtuosoAndReplication, IOAuth oAuth, IHostApplicationLifetime appLifetime, IAvailableServices availableServices, ILogger<BandejaInvitacionesController> logger, ILoggerFactory loggerFactory)
+        : base(loggingService, configService, entityContext, redisCacheWrapper, gnossCache, virtuosoAD, httpContextAccessor, viewEngine, entityContextBASE, env, utilServicioIntegracionContinua, servicesUtilVirtuosoAndReplication, oAuth, appLifetime, availableServices, logger, loggerFactory)
     {
-        private ILogger mlogger;
-        private ILoggerFactory mLoggerFactory;
-        public BandejaInvitacionesController(LoggingService loggingService, ConfigService configService, EntityContext entityContext, RedisCacheWrapper redisCacheWrapper, GnossCache gnossCache, VirtuosoAD virtuosoAD, IHttpContextAccessor httpContextAccessor, ICompositeViewEngine viewEngine, EntityContextBASE entityContextBASE, IWebHostEnvironment env, IUtilServicioIntegracionContinua utilServicioIntegracionContinua, IServicesUtilVirtuosoAndReplication servicesUtilVirtuosoAndReplication, IOAuth oAuth, IHostApplicationLifetime appLifetime, IAvailableServices availableServices, ILogger<BandejaInvitacionesController> logger, ILoggerFactory loggerFactory)
-            : base(loggingService, configService, entityContext, redisCacheWrapper, gnossCache, virtuosoAD, httpContextAccessor, viewEngine, entityContextBASE, env,utilServicioIntegracionContinua, servicesUtilVirtuosoAndReplication, oAuth, appLifetime, availableServices, logger, loggerFactory)
+        mlogger = logger;
+        mLoggerFactory = loggerFactory;
+    }
+
+    public override void OnActionExecuting(ActionExecutingContext filterContext)
+    {
+        EsPaginaEdicion = true;
+        base.OnActionExecuting(filterContext);
+    }
+
+    protected override void CargarTituloPagina()
+    {
+        TituloPagina = UtilIdiomas.GetText("BANDEJAENTRADA", "INVITACIONES");
+
+        base.CargarTituloPagina();
+    }
+
+    [HttpGet]
+    public ActionResult Index()
+    {
+        if (RequestParams("organizacion") != null && RequestParams("organizacion") == "true")
         {
-            mlogger = logger;
-            mLoggerFactory = loggerFactory;
+            if (!EsIdentidadActualAdministradorOrganizacion)
+            {
+                return RedireccionarAPaginaNoEncontrada();
+            }
         }
 
-        public override void OnActionExecuting(ActionExecutingContext filterContext)
+        //bool notificacionesAgrupadas = ParametrosAplicacionDS.ParametroAplicacion.Select("Parametro = '" + TiposParametrosAplicacion.NotificacionesAgrupadas.ToString() + "'").Length > 0 && bool.Parse((string)ParametrosAplicacionDS.ParametroAplicacion.Select("Parametro = '" + TiposParametrosAplicacion.NotificacionesAgrupadas.ToString() + "'")[0]["Valor"]);
+        List<AD.EntityModel.ParametroAplicacion> busqueda = ParametrosAplicacionDS.Where(parametro => parametro.Parametro.Equals(TiposParametrosAplicacion.NotificacionesAgrupadas.ToString())).ToList();
+        bool notificacionesAgrupadas = busqueda.Count > 0 && bool.Parse(busqueda.First().Valor);
+        if (notificacionesAgrupadas)
         {
-            EsPaginaEdicion = true;
-            base.OnActionExecuting(filterContext);
+            return new RedirectResult(Request.Path.ToString().Replace(GnossUrlsSemanticas.GetURLBandejaInvitaciones(BaseURL, UtilIdiomas, IdentidadActual), GnossUrlsSemanticas.GetURLBandejaNotificaciones(BaseURL, UtilIdiomas, IdentidadActual)));
         }
 
-        protected override void CargarTituloPagina()
+        if (mControladorBase.UsuarioActual.EsUsuarioInvitado)
         {
-            TituloPagina = UtilIdiomas.GetText("BANDEJAENTRADA", "INVITACIONES");
-
-            base.CargarTituloPagina();
+            return new RedirectResult(BaseURLIdioma + UrlPerfil + "home");
         }
 
-        [HttpGet]
-        public ActionResult Index()
+        ControladorAmigos.ResetearContadorNuevasInvitaciones(IdentidadActual.PerfilID);
+
+        if (IdentidadActual.IdentidadOrganizacion != null && EsIdentidadActualAdministradorOrganizacion)
         {
-            if (RequestParams("organizacion") != null && RequestParams("organizacion") == "true")
-            {
-                if (!EsIdentidadActualAdministradorOrganizacion)
-                {
-                    return RedireccionarAPaginaNoEncontrada();
-                }
-            }
-
-            //bool notificacionesAgrupadas = ParametrosAplicacionDS.ParametroAplicacion.Select("Parametro = '" + TiposParametrosAplicacion.NotificacionesAgrupadas.ToString() + "'").Length > 0 && bool.Parse((string)ParametrosAplicacionDS.ParametroAplicacion.Select("Parametro = '" + TiposParametrosAplicacion.NotificacionesAgrupadas.ToString() + "'")[0]["Valor"]);
-            List<AD.EntityModel.ParametroAplicacion> busqueda = ParametrosAplicacionDS.Where(parametro => parametro.Parametro.Equals(TiposParametrosAplicacion.NotificacionesAgrupadas.ToString())).ToList();
-            bool notificacionesAgrupadas = busqueda.Count > 0 && bool.Parse(busqueda.First().Valor);
-            if (notificacionesAgrupadas)
-            {
-                return new RedirectResult(Request.Path.ToString().Replace(GnossUrlsSemanticas.GetURLBandejaInvitaciones(BaseURL, UtilIdiomas, IdentidadActual), GnossUrlsSemanticas.GetURLBandejaNotificaciones(BaseURL, UtilIdiomas, IdentidadActual)));
-            }
-
-            if (mControladorBase.UsuarioActual.EsUsuarioInvitado)
-            {
-                return new RedirectResult(BaseURLIdioma + UrlPerfil + "home");
-            }
-
-            ControladorAmigos.ResetearContadorNuevasInvitaciones(IdentidadActual.PerfilID);
-
-            if (IdentidadActual.IdentidadOrganizacion != null && EsIdentidadActualAdministradorOrganizacion)
-            {
-                ControladorAmigos.ResetearContadorNuevasInvitaciones(IdentidadActual.IdentidadOrganizacion.PerfilID);
-            }
-
-            string grafo = mControladorBase.UsuarioActual.UsuarioID.ToString();
-
-            Guid identidadBusqueda = mControladorBase.UsuarioActual.IdentidadID;
-
-            if (RequestParams("organizacion") == "true")
-            {
-                grafo = IdentidadActual.OrganizacionID.Value.ToString();
-                identidadBusqueda = IdentidadActual.IdentidadOrganizacion.Clave;
-            }
-
-            string parametrosAdicionales = "";
-
-            if (EsEcosistemaSinMetaProyecto && ProyectoVirtual != null)
-            {
-                parametrosAdicionales = "proyectoVirtualID=" + ProyectoVirtual.Clave + "|" + parametrosAdicionales;
-            }
-
-            string javascriptAdicional = "primeraCargaDeFacetas = false;";
-
-            insertarScriptBuscador("divFac", "divRel", "divNumResultadosBusqueda", "panListadoFiltrosPulgarcito", "divRel", "divFiltros", grafo, "navegadorBusqueda", "", "", parametrosAdicionales, "", "", "", javascriptAdicional, identidadBusqueda, ProyectoSeleccionado.Clave, null, (short)TipoBusqueda.Invitaciones, null, null);
-
-            NotificationViewModel modelo = new NotificationViewModel();
-            modelo.UrlActionAcceptInvitation = GnossUrlsSemanticas.GetURLBandejaInvitaciones(BaseURL, UtilIdiomas, IdentidadActual) + "/accept";
-            modelo.UrlActionRejectInvitation = GnossUrlsSemanticas.GetURLBandejaInvitaciones(BaseURL, UtilIdiomas, IdentidadActual) + "/reject";
-            modelo.UrlActionMarkReadComment = GnossUrlsSemanticas.GetURLBandejaComentarios(BaseURL, UtilIdiomas, IdentidadActual) + "/markRead";
-
-            return View(modelo);
+            ControladorAmigos.ResetearContadorNuevasInvitaciones(IdentidadActual.IdentidadOrganizacion.PerfilID);
         }
+
+        string grafo = mControladorBase.UsuarioActual.UsuarioID.ToString();
+
+        Guid identidadBusqueda = mControladorBase.UsuarioActual.IdentidadID;
+
+        if (RequestParams("organizacion") == "true")
+        {
+            grafo = IdentidadActual.OrganizacionID.Value.ToString();
+            identidadBusqueda = IdentidadActual.IdentidadOrganizacion.Clave;
+        }
+
+        string parametrosAdicionales = "";
+
+        if (EsEcosistemaSinMetaProyecto && ProyectoVirtual != null)
+        {
+            parametrosAdicionales = "proyectoVirtualID=" + ProyectoVirtual.Clave + "|" + parametrosAdicionales;
+        }
+
+        string javascriptAdicional = "primeraCargaDeFacetas = false;";
+
+        insertarScriptBuscador("divFac", "divRel", "divNumResultadosBusqueda", "panListadoFiltrosPulgarcito", "divRel", "divFiltros", grafo, "navegadorBusqueda", "", "", parametrosAdicionales, "", "", "", javascriptAdicional, identidadBusqueda, ProyectoSeleccionado.Clave, null, (short)TipoBusqueda.Invitaciones, null, null);
+
+        NotificationViewModel modelo = new NotificationViewModel();
+        modelo.UrlActionAcceptInvitation = GnossUrlsSemanticas.GetURLBandejaInvitaciones(BaseURL, UtilIdiomas, IdentidadActual) + "/accept";
+        modelo.UrlActionRejectInvitation = GnossUrlsSemanticas.GetURLBandejaInvitaciones(BaseURL, UtilIdiomas, IdentidadActual) + "/reject";
+        modelo.UrlActionMarkReadComment = GnossUrlsSemanticas.GetURLBandejaComentarios(BaseURL, UtilIdiomas, IdentidadActual) + "/markRead";
+
+        return View(modelo);
     }
 }

@@ -21,65 +21,65 @@ using Serilog.Core;
 using System;
 using System.Collections.Generic;
 
-namespace Es.Riam.Gnoss.Web.MVC.Controllers
+namespace Es.Riam.Gnoss.Web.MVC.Controllers;
+
+public class AccionesRecursoController : ControllerBaseWeb
 {
-    public class AccionesRecursoController : ControllerBaseWeb
+    private ILogger mlogger;
+    private ILoggerFactory mLoggerFactory;
+
+    public AccionesRecursoController(LoggingService loggingService, ConfigService configService, EntityContext entityContext, RedisCacheWrapper redisCacheWrapper, GnossCache gnossCache, VirtuosoAD virtuosoAD, IHttpContextAccessor httpContextAccessor, ICompositeViewEngine viewEngine, EntityContextBASE entityContextBASE, IWebHostEnvironment env, IUtilServicioIntegracionContinua utilServicioIntegracionContinua, IServicesUtilVirtuosoAndReplication servicesUtilVirtuosoAndReplication, IOAuth oAuth, IHostApplicationLifetime appLifetime, IAvailableServices availableServices, ILogger<AccionesRecursoController> logger, ILoggerFactory loggerFactory)
+        : base(loggingService, configService, entityContext, redisCacheWrapper, gnossCache, virtuosoAD, httpContextAccessor, viewEngine, entityContextBASE, env, utilServicioIntegracionContinua, servicesUtilVirtuosoAndReplication, oAuth, appLifetime, availableServices, logger, loggerFactory)
     {
-        private ILogger mlogger;
-        private ILoggerFactory mLoggerFactory;
-        public AccionesRecursoController(LoggingService loggingService, ConfigService configService, EntityContext entityContext, RedisCacheWrapper redisCacheWrapper, GnossCache gnossCache, VirtuosoAD virtuosoAD, IHttpContextAccessor httpContextAccessor, ICompositeViewEngine viewEngine, EntityContextBASE entityContextBASE, IWebHostEnvironment env, IUtilServicioIntegracionContinua utilServicioIntegracionContinua, IServicesUtilVirtuosoAndReplication servicesUtilVirtuosoAndReplication, IOAuth oAuth, IHostApplicationLifetime appLifetime, IAvailableServices availableServices, ILogger<AccionesRecursoController> logger, ILoggerFactory loggerFactory)
-            : base(loggingService, configService, entityContext, redisCacheWrapper, gnossCache, virtuosoAD, httpContextAccessor, viewEngine, entityContextBASE, env, utilServicioIntegracionContinua, servicesUtilVirtuosoAndReplication, oAuth, appLifetime, availableServices, logger, loggerFactory)
-        {
-            mlogger = logger;
-            mLoggerFactory = loggerFactory;
-        }
+        mlogger = logger;
+        mLoggerFactory = loggerFactory;
+    }
 
-        public ActionResult Index()
+    public ActionResult Index()
+    {
+        if (ParametrosGeneralesRow.MostrarAccionesEnListados && !mControladorBase.EstaUsuarioBloqueadoProyecto)
         {
-            if (ParametrosGeneralesRow.MostrarAccionesEnListados && !mControladorBase.EstaUsuarioBloqueadoProyecto)
+            string listaControlesActualizar = RequestParams("listaRecursos");
+
+            string[] controles = listaControlesActualizar.Split(new string[] { "," }, StringSplitOptions.RemoveEmptyEntries);
+
+            Dictionary<Guid, List<Guid>> listaDocumentosProyecto = new Dictionary<Guid, List<Guid>>();
+            List<Guid> listaProyectos = new List<Guid>();
+            foreach (string control in controles)
             {
-                string listaControlesActualizar = RequestParams("listaRecursos");
+                string[] args = control.Split('_');
 
-                string[] controles = listaControlesActualizar.Split(new string[] { "," }, StringSplitOptions.RemoveEmptyEntries);
+                Guid idDocumento = new Guid(args[1]);
 
-                Dictionary<Guid, List<Guid>> listaDocumentosProyecto = new Dictionary<Guid, List<Guid>>();
-                List<Guid> listaProyectos = new List<Guid>();
-                foreach (string control in controles)
+                Guid idProyecto = ProyectoSeleccionado.Clave;
+
+                if (args.Length > 4)
                 {
-                    string[] args = control.Split('_');
-
-                    Guid idDocumento = new Guid(args[1]);
-
-                    Guid idProyecto = ProyectoSeleccionado.Clave;
-
-                    if (args.Length > 4)
+                    if (!Guid.TryParse(control.Split('_')[3], out idProyecto))
                     {
-                        if (!Guid.TryParse(control.Split('_')[3], out idProyecto))
-                        {
-                            idProyecto = ProyectoSeleccionado.Clave;
-                        }
-                    }
-
-                    if (!listaDocumentosProyecto.ContainsKey(idProyecto))
-                    {
-                        listaDocumentosProyecto.Add(idProyecto, new List<Guid>());
-                        listaProyectos.Add(idProyecto);
-                    }
-
-                    if (!listaDocumentosProyecto[idProyecto].Contains(idDocumento))
-                    {
-                        listaDocumentosProyecto[idProyecto].Add(idDocumento);
+                        idProyecto = ProyectoSeleccionado.Clave;
                     }
                 }
 
-                MultiViewResult result = new MultiViewResult(this, mViewEngine);
+                if (!listaDocumentosProyecto.ContainsKey(idProyecto))
+                {
+                    listaDocumentosProyecto.Add(idProyecto, new List<Guid>());
+                    listaProyectos.Add(idProyecto);
+                }
 
-                AccionesRecurso accionesRecurso = new AccionesRecurso(this, mEntityContext, mLoggingService, mConfigService, mRedisCacheWrapper, mVirtuosoAD, mHttpContextAccessor, mGnossCache, mEntityContextBASE, mServicesUtilVirtuosoAndReplication, mLoggerFactory.CreateLogger<AccionesRecurso>(), mLoggerFactory);
-                accionesRecurso.CargarAccionesRecursos(result, listaDocumentosProyecto);
-
-                return result;
+                if (!listaDocumentosProyecto[idProyecto].Contains(idDocumento))
+                {
+                    listaDocumentosProyecto[idProyecto].Add(idDocumento);
+                }
             }
-            return new EmptyResult();
+
+            MultiViewResult result = new MultiViewResult(this, mViewEngine);
+
+            AccionesRecurso accionesRecurso = new AccionesRecurso(this, mEntityContext, mLoggingService, mConfigService, mRedisCacheWrapper, mVirtuosoAD, mHttpContextAccessor, mGnossCache, mEntityContextBASE, mServicesUtilVirtuosoAndReplication, mLoggerFactory.CreateLogger<AccionesRecurso>(), mLoggerFactory);
+            accionesRecurso.CargarAccionesRecursos(result, listaDocumentosProyecto);
+
+            return result;
         }
+        return new EmptyResult();
     }
 }

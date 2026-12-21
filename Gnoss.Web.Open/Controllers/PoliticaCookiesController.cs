@@ -28,126 +28,127 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 
-namespace Es.Riam.Gnoss.Web.MVC.Controllers
+namespace Es.Riam.Gnoss.Web.MVC.Controllers;
+
+[TypeFilter(typeof(NoTrackingEntityFilter))]
+public class PoliticaCookiesController : ControllerBaseWeb
 {
-    [TypeFilter(typeof(NoTrackingEntityFilter))]
-    public class PoliticaCookiesController : ControllerBaseWeb
+
+    private List<CategoryCookieModel> ListCategoryCookieModel;
+    private ILogger mlogger;
+    private ILoggerFactory mLoggerFactory;
+
+    public PoliticaCookiesController(LoggingService loggingService, ConfigService configService, EntityContext entityContext, RedisCacheWrapper redisCacheWrapper, GnossCache gnossCache, VirtuosoAD virtuosoAD, IHttpContextAccessor httpContextAccessor, ICompositeViewEngine viewEngine, EntityContextBASE entityContextBASE, IWebHostEnvironment env, IUtilServicioIntegracionContinua utilServicioIntegracionContinua, IServicesUtilVirtuosoAndReplication servicesUtilVirtuosoAndReplication, IOAuth oAuth, IHostApplicationLifetime appLifetime, IAvailableServices availableServices, ILogger<PoliticaCookiesController> logger, ILoggerFactory loggerFactory)
+        : base(loggingService, configService, entityContext, redisCacheWrapper, gnossCache, virtuosoAD, httpContextAccessor, viewEngine, entityContextBASE, env, utilServicioIntegracionContinua, servicesUtilVirtuosoAndReplication, oAuth, appLifetime, availableServices, logger, loggerFactory)
     {
+        mlogger = logger;
+        mLoggerFactory = loggerFactory;
+    }
 
-        private List<CategoryCookieModel> ListCategoryCookieModel;
-        private ILogger mlogger;
-        private ILoggerFactory mLoggerFactory;
-        public PoliticaCookiesController(LoggingService loggingService, ConfigService configService, EntityContext entityContext, RedisCacheWrapper redisCacheWrapper, GnossCache gnossCache, VirtuosoAD virtuosoAD, IHttpContextAccessor httpContextAccessor, ICompositeViewEngine viewEngine, EntityContextBASE entityContextBASE, IWebHostEnvironment env, IUtilServicioIntegracionContinua utilServicioIntegracionContinua, IServicesUtilVirtuosoAndReplication servicesUtilVirtuosoAndReplication, IOAuth oAuth, IHostApplicationLifetime appLifetime, IAvailableServices availableServices, ILogger<PoliticaCookiesController> logger, ILoggerFactory loggerFactory)
-            : base(loggingService, configService, entityContext, redisCacheWrapper, gnossCache, virtuosoAD, httpContextAccessor, viewEngine, entityContextBASE, env, utilServicioIntegracionContinua, servicesUtilVirtuosoAndReplication, oAuth, appLifetime, availableServices,logger,loggerFactory)
+    protected override void CargarTituloPagina()
+    {
+        TituloPagina = UtilIdiomas.GetText("POLITICACOOKIES", "TITULO");
+
+        base.CargarTituloPagina();
+    }
+
+    public ActionResult Index()
+    {
+        string descripcionPoliticaCookies = "";
+
+        ProyectoCL proyCL = new ProyectoCL(mEntityContext, mLoggingService, mRedisCacheWrapper, mConfigService, mVirtuosoAD, mServicesUtilVirtuosoAndReplication, mLoggerFactory.CreateLogger<ProyectoCL>(), mLoggerFactory);
+        DataWrapperUsuario usuarioDW = proyCL.ObtenerPoliticaCookiesProyecto(ProyectoSeleccionado.Clave);
+        usuarioDW.Merge(proyCL.ObtenerPoliticaCookiesProyecto(ProyectoAD.MetaProyecto));
+        proyCL.Dispose();
+
+        if (usuarioDW.ListaClausulaRegistro.Count == 0)
         {
-            mlogger = logger;
-            mLoggerFactory = loggerFactory;
+            //No hay clausulas
+            return RedireccionarAPaginaNoEncontrada();
         }
-
-        protected override void CargarTituloPagina()
+        else
         {
-            TituloPagina = UtilIdiomas.GetText("POLITICACOOKIES", "TITULO");
+            string texto = usuarioDW.ListaClausulaRegistro.Where(item => item.Tipo.Equals((short)TipoClausulaAdicional.PoliticaCookiesUrlPagina) && item.ProyectoID.Equals(ProyectoSeleccionado.Clave)).Select(item => item.Texto).FirstOrDefault();
 
-            base.CargarTituloPagina();
-        }
-
-        public ActionResult Index()
-        {
-            string descripcionPoliticaCookies = "";
-
-            ProyectoCL proyCL = new ProyectoCL(mEntityContext, mLoggingService, mRedisCacheWrapper, mConfigService, mVirtuosoAD, mServicesUtilVirtuosoAndReplication, mLoggerFactory.CreateLogger<ProyectoCL>(), mLoggerFactory);
-            DataWrapperUsuario usuarioDW = proyCL.ObtenerPoliticaCookiesProyecto(ProyectoSeleccionado.Clave);
-            usuarioDW.Merge(proyCL.ObtenerPoliticaCookiesProyecto(ProyectoAD.MetaProyecto));
-            proyCL.Dispose();
-
-            if (usuarioDW.ListaClausulaRegistro.Count == 0)
+            if (string.IsNullOrEmpty(texto))
             {
-                //No hay clausulas
+                texto = usuarioDW.ListaClausulaRegistro.Where(item => item.Tipo.Equals((short)TipoClausulaAdicional.PoliticaCookiesUrlPagina) && item.ProyectoID.Equals(ProyectoAD.MetaProyecto)).Select(item => item.Texto).FirstOrDefault();
+            }
+
+            if (Uri.IsWellFormedUriString(texto, UriKind.Absolute))
+            {
+                //Se trata de una URL
                 return RedireccionarAPaginaNoEncontrada();
             }
             else
             {
-                string texto = usuarioDW.ListaClausulaRegistro.Where(item => item.Tipo.Equals((short)TipoClausulaAdicional.PoliticaCookiesUrlPagina) && item.ProyectoID.Equals(ProyectoSeleccionado.Clave)).Select(item => item.Texto).FirstOrDefault();
-
-                if (string.IsNullOrEmpty(texto))
-                {
-                    texto = usuarioDW.ListaClausulaRegistro.Where(item => item.Tipo.Equals((short)TipoClausulaAdicional.PoliticaCookiesUrlPagina) && item.ProyectoID.Equals(ProyectoAD.MetaProyecto)).Select(item => item.Texto).FirstOrDefault();
-                }
-
-                if (Uri.IsWellFormedUriString(texto, UriKind.Absolute))
-                {
-                    //Se trata de una URL
-                    return RedireccionarAPaginaNoEncontrada();
-                }
-                else
-                {
-                    descripcionPoliticaCookies = UtilCadenas.ObtenerTextoDeIdioma(texto, IdiomaUsuario, null);
-                }
-
-                CargarCategoriasYCookies();
-
-                ViewBag.ListCategoryCookieModel = ListCategoryCookieModel;
+                descripcionPoliticaCookies = UtilCadenas.ObtenerTextoDeIdioma(texto, IdiomaUsuario, null);
             }
 
-            return View("Index", descripcionPoliticaCookies);
+            CargarCategoriasYCookies();
+
+            ViewBag.ListCategoryCookieModel = ListCategoryCookieModel;
         }
 
-        private void CargarCategoriasYCookies()
+        return View("Index", descripcionPoliticaCookies);
+    }
+
+    private void CargarCategoriasYCookies()
+    {
+        ListCategoryCookieModel = new List<CategoryCookieModel>();
+
+        CookieCN cookieCN = new CookieCN(mEntityContext, mLoggingService, mConfigService, mServicesUtilVirtuosoAndReplication, mLoggerFactory.CreateLogger<CookieCN>(), mLoggerFactory);
+        List<CategoriaProyectoCookie> listaCategorias = cookieCN.ObtenerCategoriasProyectoCookie(ProyectoSeleccionado.Clave);
+
+        foreach (CategoriaProyectoCookie categoriaCookie in listaCategorias)
         {
-            ListCategoryCookieModel = new List<CategoryCookieModel>();
+            CategoryCookieModel categoryCookieModel = new CategoryCookieModel();
+            categoryCookieModel.CategoriaProyectoCookie = categoriaCookie;
+            categoryCookieModel.ListaCookies = cookieCN.ObtenerCookiesDeCategoria(categoriaCookie.CategoriaID);
+        }
 
-            CookieCN cookieCN = new CookieCN(mEntityContext, mLoggingService, mConfigService, mServicesUtilVirtuosoAndReplication, mLoggerFactory.CreateLogger<CookieCN>(), mLoggerFactory);
-            List<CategoriaProyectoCookie> listaCategorias = cookieCN.ObtenerCategoriasProyectoCookie(ProyectoSeleccionado.Clave);
+    }
 
-            foreach (CategoriaProyectoCookie categoriaCookie in listaCategorias)
+    // Acción para devolver la vista que contendrá la Política de Cookies en un modal
+    [HttpPost]
+    public ActionResult LoadModal()
+    {
+        string descripcionPoliticaCookies = "";
+
+        ProyectoCL proyCL = new ProyectoCL(mEntityContext, mLoggingService, mRedisCacheWrapper, mConfigService, mVirtuosoAD, mServicesUtilVirtuosoAndReplication, mLoggerFactory.CreateLogger<ProyectoCL>(), mLoggerFactory);
+        DataWrapperUsuario usuarioDW = proyCL.ObtenerPoliticaCookiesProyecto(ProyectoSeleccionado.Clave);
+        usuarioDW.Merge(proyCL.ObtenerPoliticaCookiesProyecto(ProyectoAD.MetaProyecto));
+
+        proyCL.Dispose();
+
+        if (usuarioDW.ListaClausulaRegistro.Count == 0)
+        {
+            //No hay clausulas
+            return RedireccionarAPaginaNoEncontrada();
+        }
+        else
+        {
+            string texto = usuarioDW.ListaClausulaRegistro.Where(item => item.Tipo.Equals((short)TipoClausulaAdicional.PoliticaCookiesUrlPagina) && item.ProyectoID.Equals(ProyectoSeleccionado.Clave)).Select(item => item.Texto).FirstOrDefault();
+
+            if (string.IsNullOrEmpty(texto))
             {
-                CategoryCookieModel categoryCookieModel = new CategoryCookieModel();
-                categoryCookieModel.CategoriaProyectoCookie = categoriaCookie;
-                categoryCookieModel.ListaCookies = cookieCN.ObtenerCookiesDeCategoria(categoriaCookie.CategoriaID);
+                texto = usuarioDW.ListaClausulaRegistro.Where(item => item.Tipo.Equals((short)TipoClausulaAdicional.PoliticaCookiesUrlPagina) && item.ProyectoID.Equals(ProyectoAD.MetaProyecto)).Select(item => item.Texto).FirstOrDefault();
             }
 
-        }
-        // Acción para devolver la vista que contendrá la Política de Cookies en un modal
-        [HttpPost]
-        public ActionResult LoadModal()
-        {
-            string descripcionPoliticaCookies = "";
-
-            ProyectoCL proyCL = new ProyectoCL(mEntityContext, mLoggingService, mRedisCacheWrapper, mConfigService, mVirtuosoAD, mServicesUtilVirtuosoAndReplication, mLoggerFactory.CreateLogger<ProyectoCL>(), mLoggerFactory);
-            DataWrapperUsuario usuarioDW = proyCL.ObtenerPoliticaCookiesProyecto(ProyectoSeleccionado.Clave);
-            usuarioDW.Merge(proyCL.ObtenerPoliticaCookiesProyecto(ProyectoAD.MetaProyecto));
-
-            proyCL.Dispose();
-
-            if (usuarioDW.ListaClausulaRegistro.Count == 0)
+            if (Uri.IsWellFormedUriString(texto, UriKind.Absolute))
             {
-                //No hay clausulas
+                //Se trata de una URL
                 return RedireccionarAPaginaNoEncontrada();
             }
             else
             {
-                string texto = usuarioDW.ListaClausulaRegistro.Where(item => item.Tipo.Equals((short)TipoClausulaAdicional.PoliticaCookiesUrlPagina) && item.ProyectoID.Equals(ProyectoSeleccionado.Clave)).Select(item => item.Texto).FirstOrDefault();
-
-                if (string.IsNullOrEmpty(texto))
-                {
-                    texto = usuarioDW.ListaClausulaRegistro.Where(item => item.Tipo.Equals((short)TipoClausulaAdicional.PoliticaCookiesUrlPagina) && item.ProyectoID.Equals(ProyectoAD.MetaProyecto)).Select(item => item.Texto).FirstOrDefault();
-                }
-
-                if (Uri.IsWellFormedUriString(texto, UriKind.Absolute))
-                {
-                    //Se trata de una URL
-                    return RedireccionarAPaginaNoEncontrada();
-                }
-                else
-                {
-                    descripcionPoliticaCookies = UtilCadenas.ObtenerTextoDeIdioma(texto, IdiomaUsuario, null);
-                }
-
-                CargarCategoriasYCookies();
-
-                ViewBag.ListCategoryCookieModel = ListCategoryCookieModel;
+                descripcionPoliticaCookies = UtilCadenas.ObtenerTextoDeIdioma(texto, IdiomaUsuario, null);
             }
-            return GnossResultHtml("_pie/_modal-views/_cookies-policy", descripcionPoliticaCookies);
+
+            CargarCategoriasYCookies();
+
+            ViewBag.ListCategoryCookieModel = ListCategoryCookieModel;
         }
+        return GnossResultHtml("_pie/_modal-views/_cookies-policy", descripcionPoliticaCookies);
     }
 }

@@ -59,213 +59,214 @@ using System.Diagnostics;
 using System.Linq;
 using System.Net;
 
-namespace Gnoss.Web.Controllers
+namespace Gnoss.Web.Controllers;
+
+[CabecerasCsp]
+public class AdministrarSolicitudesNuevasComunidadesController : ControllerBaseWeb
 {
-    [CabecerasCsp]
-    public class AdministrarSolicitudesNuevasComunidadesController : ControllerBaseWeb
+    private IAvailableServices mAvailableServices;
+    private ILogger mlogger;
+    private ILoggerFactory mLoggerFactory;
+
+    public AdministrarSolicitudesNuevasComunidadesController(LoggingService loggingService, ConfigService configService, EntityContext entityContext, RedisCacheWrapper redisCacheWrapper, GnossCache gnossCache, VirtuosoAD virtuosoAD, IHttpContextAccessor httpContextAccessor, ICompositeViewEngine viewEngine, EntityContextBASE entityContextBASE, IWebHostEnvironment env, IUtilServicioIntegracionContinua utilServicioIntegracionContinua, IServicesUtilVirtuosoAndReplication servicesUtilVirtuosoAndReplication, IOAuth oAuth, IHostApplicationLifetime appLifetime, IAvailableServices availableServices, ILogger<AdministrarSolicitudesNuevasComunidadesController> logger, ILoggerFactory loggerFactory)
+       : base(loggingService, configService, entityContext, redisCacheWrapper, gnossCache, virtuosoAD, httpContextAccessor, viewEngine, entityContextBASE, env, utilServicioIntegracionContinua, servicesUtilVirtuosoAndReplication, oAuth, appLifetime, availableServices, logger, loggerFactory)
     {
-        private IAvailableServices mAvailableServices;
-        private ILogger mlogger;
-        private ILoggerFactory mLoggerFactory;
-        public AdministrarSolicitudesNuevasComunidadesController(LoggingService loggingService, ConfigService configService, EntityContext entityContext, RedisCacheWrapper redisCacheWrapper, GnossCache gnossCache, VirtuosoAD virtuosoAD, IHttpContextAccessor httpContextAccessor, ICompositeViewEngine viewEngine, EntityContextBASE entityContextBASE, IWebHostEnvironment env, IUtilServicioIntegracionContinua utilServicioIntegracionContinua, IServicesUtilVirtuosoAndReplication servicesUtilVirtuosoAndReplication, IOAuth oAuth, IHostApplicationLifetime appLifetime, IAvailableServices availableServices, ILogger<AdministrarSolicitudesNuevasComunidadesController> logger, ILoggerFactory loggerFactory)
-           : base(loggingService, configService, entityContext, redisCacheWrapper, gnossCache, virtuosoAD, httpContextAccessor, viewEngine, entityContextBASE, env, utilServicioIntegracionContinua, servicesUtilVirtuosoAndReplication, oAuth, appLifetime, availableServices,logger,loggerFactory)
+        mlogger = logger;
+        mLoggerFactory = loggerFactory;
+        mAvailableServices = availableServices;
+    }
+
+    [HttpGet]
+    [AdministrationPermissions(Ecosystem = new[] { PermisoEcosistema.AdministrarSolicitudesComunidad })]
+    public IActionResult Index(int? pagina)
+    {
+        if (!pagina.HasValue)
         {
-            mlogger = logger;
-            mLoggerFactory = loggerFactory;
-            mAvailableServices = availableServices;
+            pagina = 1;
         }
-
-        [HttpGet]
-        [AdministrationPermissions(Ecosystem = new[] { PermisoEcosistema.AdministrarSolicitudesComunidad })]
-        public IActionResult Index(int? pagina)
+        PeticionCN peticionCN = new PeticionCN(mEntityContext, mLoggingService, mConfigService, mServicesUtilVirtuosoAndReplication, mLoggerFactory.CreateLogger<PeticionCN>(), mLoggerFactory);
+        DataWrapperPeticion peticionDW = peticionCN.ObtenerPeticionComunidadesPendientesDeAceptarPaginacion(pagina.Value - 1, 5);
+        AdministrarSolicitudesNuevasComunidades administrarSolicitudesNuevasComunidades = new AdministrarSolicitudesNuevasComunidades();
+        List<SolicitudNuevaComunidadModel> solicitudesNuevasComunidades = new List<SolicitudNuevaComunidadModel>();
+        foreach (var peticionNuevoProyecto in peticionDW.ListaPeticionNuevoProyecto)
         {
-            if (!pagina.HasValue)
-            {
-                pagina = 1;
-            }
-            PeticionCN peticionCN = new PeticionCN(mEntityContext, mLoggingService, mConfigService, mServicesUtilVirtuosoAndReplication, mLoggerFactory.CreateLogger<PeticionCN>(), mLoggerFactory);
-            DataWrapperPeticion peticionDW = peticionCN.ObtenerPeticionComunidadesPendientesDeAceptarPaginacion(pagina.Value - 1, 5);
-            AdministrarSolicitudesNuevasComunidades administrarSolicitudesNuevasComunidades = new AdministrarSolicitudesNuevasComunidades();
-            List<SolicitudNuevaComunidadModel> solicitudesNuevasComunidades = new List<SolicitudNuevaComunidadModel>();
-            foreach (var peticionNuevoProyecto in peticionDW.ListaPeticionNuevoProyecto)
-            {
-                IdentidadCN identidadCN = new IdentidadCN(mEntityContext, mLoggingService, mConfigService, mServicesUtilVirtuosoAndReplication, mLoggerFactory.CreateLogger<IdentidadCN>(), mLoggerFactory);
-                DataWrapperIdentidad identidadDW = identidadCN.ObtenerIdentidadDePerfilEnProyecto(peticionNuevoProyecto.PerfilCreadorID, ProyectoSeleccionado.Clave);
+            IdentidadCN identidadCN = new IdentidadCN(mEntityContext, mLoggingService, mConfigService, mServicesUtilVirtuosoAndReplication, mLoggerFactory.CreateLogger<IdentidadCN>(), mLoggerFactory);
+            DataWrapperIdentidad identidadDW = identidadCN.ObtenerIdentidadDePerfilEnProyecto(peticionNuevoProyecto.PerfilCreadorID, ProyectoSeleccionado.Clave);
 
-                GestionIdentidades gestorIdentidades = new GestionIdentidades(identidadDW, mLoggingService, mEntityContext, mConfigService, mServicesUtilVirtuosoAndReplication);
-                SolicitudNuevaComunidadModel solicitudNuevaComunidadModel = new SolicitudNuevaComunidadModel()
-                {
-                    ComunidadPrivadaPadreID = peticionNuevoProyecto.ComunidadPrivadaPadreID,
-                    Descripcion = peticionNuevoProyecto.Descripcion,
-                    Nombre = peticionNuevoProyecto.Nombre,
-                    NombreCorto = peticionNuevoProyecto.NombreCorto,
-                    PeticionID = peticionNuevoProyecto.PeticionID,
-                    IsPrivate = peticionNuevoProyecto.Tipo != (short)TipoAcceso.Publico,
-                    TipoComunidad = peticionNuevoProyecto.Tipo,
-                    FechaPeticion = peticionNuevoProyecto.Peticion.FechaPeticion,
-                    NombreCreador = identidadDW.ListaPerfil.Select(item => item.NombrePerfil).First(),
-                    NombreCortoOrganizacion = identidadDW.ListaPerfil.Select(item => item.NombreCortoOrg).First(),
+            GestionIdentidades gestorIdentidades = new GestionIdentidades(identidadDW, mLoggingService, mEntityContext, mConfigService, mServicesUtilVirtuosoAndReplication);
+            SolicitudNuevaComunidadModel solicitudNuevaComunidadModel = new SolicitudNuevaComunidadModel()
+            {
+                ComunidadPrivadaPadreID = peticionNuevoProyecto.ComunidadPrivadaPadreID,
+                Descripcion = peticionNuevoProyecto.Descripcion,
+                Nombre = peticionNuevoProyecto.Nombre,
+                NombreCorto = peticionNuevoProyecto.NombreCorto,
+                PeticionID = peticionNuevoProyecto.PeticionID,
+                IsPrivate = peticionNuevoProyecto.Tipo != (short)TipoAcceso.Publico,
+                TipoComunidad = peticionNuevoProyecto.Tipo,
+                FechaPeticion = peticionNuevoProyecto.Peticion.FechaPeticion,
+                NombreCreador = identidadDW.ListaPerfil.Select(item => item.NombrePerfil).First(),
+                NombreCortoOrganizacion = identidadDW.ListaPerfil.Select(item => item.NombreCortoOrg).First(),
 
-                    UrlPerfil = UrlsSemanticas.GetURLPerfilPersonaOOrgEnProyecto(BaseURL, UtilIdiomas, "", gestorIdentidades.ListaIdentidades[identidadDW.ListaIdentidad.Where(item => item.ProyectoID == ProyectoSeleccionado.Clave).Select(item => item.IdentidadID).FirstOrDefault()], ProyectoSeleccionado.NombreCorto)
-                    //UrlsSemanticas.GetURLPerfilDeIdentidad(BaseURLIdioma, ProyectoSeleccionado.NombreCorto, UtilIdiomas, ),
-                };
-                solicitudesNuevasComunidades.Add(solicitudNuevaComunidadModel);
-            }
-            administrarSolicitudesNuevasComunidades.SolicitudesNuevasComunidades = solicitudesNuevasComunidades;
-            administrarSolicitudesNuevasComunidades.NumeroPaginaActual = pagina.Value;
-            administrarSolicitudesNuevasComunidades.NumeroResultadosTotal = peticionCN.ObtenerPeticionComunidadesPendientesDeAceptarCount();
-            administrarSolicitudesNuevasComunidades.PageName = UtilIdiomas.GetText("COMMON", "ADMINISTRARNUEVASCOMUNIDADES");
-            administrarSolicitudesNuevasComunidades.UrlBusqueda = Request.Headers["Referer"].ToString();
-            if (ProyectoVirtual.Clave != ProyectoAD.MetaProyecto)
-            {
-                administrarSolicitudesNuevasComunidades.ComunidadUrl = mControladorBase.UrlsSemanticas.ObtenerURLComunidad(UtilIdiomas, BaseURLIdioma, ProyectoVirtual.NombreCorto);
-            }
-            else
-            {
-                administrarSolicitudesNuevasComunidades.ComunidadUrl = BaseURLIdioma;
-            }
-            return View(administrarSolicitudesNuevasComunidades);
+                UrlPerfil = UrlsSemanticas.GetURLPerfilPersonaOOrgEnProyecto(BaseURL, UtilIdiomas, "", gestorIdentidades.ListaIdentidades[identidadDW.ListaIdentidad.Where(item => item.ProyectoID == ProyectoSeleccionado.Clave).Select(item => item.IdentidadID).FirstOrDefault()], ProyectoSeleccionado.NombreCorto)
+                //UrlsSemanticas.GetURLPerfilDeIdentidad(BaseURLIdioma, ProyectoSeleccionado.NombreCorto, UtilIdiomas, ),
+            };
+            solicitudesNuevasComunidades.Add(solicitudNuevaComunidadModel);
         }
-
-        [HttpPost]
-		[AdministrationPermissions(Ecosystem = new[] { PermisoEcosistema.AdministrarSolicitudesComunidad })]
-		public IActionResult aceptar_peticion(Guid peticion_id)
+        administrarSolicitudesNuevasComunidades.SolicitudesNuevasComunidades = solicitudesNuevasComunidades;
+        administrarSolicitudesNuevasComunidades.NumeroPaginaActual = pagina.Value;
+        administrarSolicitudesNuevasComunidades.NumeroResultadosTotal = peticionCN.ObtenerPeticionComunidadesPendientesDeAceptarCount();
+        administrarSolicitudesNuevasComunidades.PageName = UtilIdiomas.GetText("COMMON", "ADMINISTRARNUEVASCOMUNIDADES");
+        administrarSolicitudesNuevasComunidades.UrlBusqueda = Request.Headers["Referer"].ToString();
+        if (ProyectoVirtual.Clave != ProyectoAD.MetaProyecto)
         {
-            ServicioImagenes servicioImagenes = new ServicioImagenes(mLoggingService, mConfigService, mLoggerFactory.CreateLogger<ServicioImagenes>(), mLoggerFactory);
-            servicioImagenes.Url = UrlIntragnossServicios.Replace("https://", "http://");
-            Dictionary<string, byte[]> logosProyectos = new Dictionary<string, byte[]>();
-            string ruta = $"proyectos/{peticion_id}";
-            byte[] imagenLogo = servicioImagenes.ObtenerImagen(ruta + "_temp", ".png");
-            logosProyectos.Add(peticion_id.ToString(), imagenLogo);
-            //Obtenemos la peticion del nuevo proy
-            PeticionCN peticionCN = new PeticionCN(mEntityContext, mLoggingService, mConfigService, mServicesUtilVirtuosoAndReplication, mLoggerFactory.CreateLogger<PeticionCN>(), mLoggerFactory);
-            DataWrapperPeticion peticionDW = peticionCN.ObtenerPeticionComunidadesPendientesDeAceptar();
-            PeticionNuevoProyecto peticion = peticionDW.ListaPeticionNuevoProyecto.FirstOrDefault(item => item.PeticionID.Equals(peticion_id));
-
-            if (peticion != null)
-            {
-                Guid organizacionID = ProyectoAD.MetaOrganizacion;
-                Guid idPadre = Guid.Empty;
-                if (peticion.ComunidadPrivadaPadreID.HasValue)
-                {
-                    ProyectoCN proyeCN = new ProyectoCN(mEntityContext, mLoggingService, mConfigService, mServicesUtilVirtuosoAndReplication, mLoggerFactory.CreateLogger<ProyectoCN>(), mLoggerFactory);
-                    organizacionID = proyeCN.ObtenerProyectoCargaLigeraPorID(peticion.ComunidadPrivadaPadreID.Value).ListaProyecto.First().OrganizacionID;
-                    idPadre = peticion.ComunidadPrivadaPadreID.Value;
-                }
-                ControladorProyecto controladorProyecto = new ControladorProyecto(mLoggingService, mEntityContext, mConfigService, mRedisCacheWrapper, mGnossCache, mEntityContextBASE, mVirtuosoAD, mHttpContextAccessor, mServicesUtilVirtuosoAndReplication, mLoggerFactory.CreateLogger<ControladorProyecto>(), mLoggerFactory);
-
-                DataWrapperOrganizacion orgDW = null;
-                DataWrapperProyecto dataWrapperProyecto = null;
-                GestorParametroGeneral paramDS = new GestorParametroGeneral();
-                DataWrapperTesauro tesauroDW = null;
-                DataWrapperDocumentacion dataWrapperDocumentacion = null;
-                DataWrapperUsuario dataWrapperUsuario = null;
-                DataWrapperIdentidad identidadadDW = null;
-
-                Es.Riam.Gnoss.Elementos.ServiciosGenerales.Proyecto proyecto = controladorProyecto.CrearNuevoProyecto(peticion.Nombre, peticion.NombreCorto, peticion.Descripcion, null, peticion.Tipo, 1, peticion.IdiomaDefecto,peticion.Peticion.UsuarioID.Value, peticion.PerfilCreadorID, organizacionID, idPadre, true, true, true, true, false, imagenLogo, out orgDW, out dataWrapperProyecto, out paramDS, out tesauroDW, out dataWrapperDocumentacion, out dataWrapperUsuario, out identidadadDW, true, null, DominioConfigurado, mAvailableServices);
-
-                peticion.Peticion.Estado = (short)EstadoPeticion.Aceptada;
-                peticion.Peticion.FechaProcesado = DateTime.Now;
-                PersonaCN personaCN = new PersonaCN(mEntityContext, mLoggingService, mConfigService, mServicesUtilVirtuosoAndReplication, mLoggerFactory.CreateLogger<PersonaCN>(), mLoggerFactory);
-                List<PersonaIdentidad> listaPersonaIdentidad = personaCN.ObtenerEmaileIdentidadATravesDePerfil(peticion.PerfilCreadorID);
-                DataWrapperNotificacion notificacionDW = new DataWrapperNotificacion();
-                if (listaPersonaIdentidad.Count == 1)
-                {
-                    GestionNotificaciones gestorNotificaciones = new GestionNotificaciones(notificacionDW, mLoggingService, mEntityContext, mConfigService, mServicesUtilVirtuosoAndReplication, mLoggerFactory.CreateLogger<GestionNotificaciones>(), mLoggerFactory);
-                    string nombre = listaPersonaIdentidad.First().Nombre;
-                    Guid personaID = (Guid)listaPersonaIdentidad.First().PersonaID;
-                    string correo = listaPersonaIdentidad.First().Email;
-                    string enlaceAComunidad = mControladorBase.UrlsSemanticas.ObtenerURLComunidad(UtilIdiomas, BaseURLIdioma, proyecto.NombreCorto);
-                    gestorNotificaciones.AgregarNotificacionSolicitudAceptadaNuevaComunidad(nombre, personaID, proyecto.Clave, proyecto.FilaProyecto.OrganizacionID, proyecto.Nombre, correo, enlaceAComunidad, UtilIdiomas.LanguageCode);
-                }
-                mEntityContext.SaveChanges();
-                //Actualizo el modelo base:
-                ControladorPersonas controladorPersonas = new ControladorPersonas(mLoggingService, mEntityContext, mConfigService, mRedisCacheWrapper, mGnossCache, mEntityContextBASE, mVirtuosoAD, mHttpContextAccessor, mServicesUtilVirtuosoAndReplication, mLoggerFactory.CreateLogger<ControladorPersonas>(), mLoggerFactory);
-                controladorPersonas.ActualizarModeloBASE(proyecto.IdentidadCreadoraProyecto, proyecto.Clave, true, true, PrioridadBase.Alta, mAvailableServices);
-
-                if (imagenLogo != null)
-                {
-                    //borramos la imagen temporal y dejamos la definitiva
-                    servicioImagenes.BorrarImagen(ruta + "_temp.png");
-                    servicioImagenes.AgregarImagen(imagenLogo, "proyectos/" + proyecto.Clave.ToString(), ".png");
-                }
-
-                ProyectoCL proyCL = new ProyectoCL(mEntityContext, mLoggingService, mRedisCacheWrapper, mConfigService, mVirtuosoAD, mServicesUtilVirtuosoAndReplication, mLoggerFactory.CreateLogger<ProyectoCL>(), mLoggerFactory);
-                proyCL.InvalidarCacheListaProyectosPerfil(peticion.PerfilCreadorID);
-                string versionDocConfiguracion = string.Empty;
-                string urlDocConfigComunidad = string.Empty;
-                byte[] buffer = null;
-                string xml = string.Empty;
-
-                List<Es.Riam.Gnoss.AD.EntityModel.ParametroAplicacion> busqueda = ParametrosAplicacionDS.Where(parametro => parametro.Parametro.Equals("VersionDocConfigDefectoComunidad")).ToList();
-                if (busqueda.Count > 0)
-                {
-                    versionDocConfiguracion = busqueda.First().Valor;
-                    urlDocConfigComunidad = BaseURLContent + "/Documentacion/Configuracion/ConfiguracionComunidadDefecto.xml?v=" + versionDocConfiguracion;
-                    xml = UtilWeb.WebRequest("GET", urlDocConfigComunidad, null);
-                }
-
-
-                if (!string.IsNullOrEmpty(xml))
-                {
-                    controladorProyecto.ConfigurarComunidadConXML(xml, organizacionID, proyecto.Clave, mAvailableServices);
-
-                    //Subimos el fichero al servidor
-                    Stopwatch sw = LoggingService.IniciarRelojTelemetria();
-                    GestionDocumental gd = new GestionDocumental(mLoggingService, mConfigService, mLoggerFactory.CreateLogger<GestionDocumental>(), mLoggerFactory);
-                    gd.Url = UrlServicioWebDocumentacion.Replace("https://", "http://");
-                    gd.AdjuntarDocumentoADirectorio(buffer, "Configuracion/" + proyecto.Clave, proyecto.Clave.ToString(), ".xml");
-                    gd.AdjuntarDocumentoADirectorio(buffer, "Configuracion/" + proyecto.Clave, proyecto.Clave.ToString() + "_" + DateTime.Now.ToString("yyyyMMdd_HHmmss"), ".xml");
-                    mLoggingService.AgregarEntradaDependencia("Subir archivo de configuración por defecto al gestor documental", false, "AceptarSolicitudNuevaComunidad", sw, true);
-                }
-                return Ok();
-            }
-            else
-            {
-                return BadRequest($"No se ha encontrado la petición con el id {peticion_id}");
-            }
+            administrarSolicitudesNuevasComunidades.ComunidadUrl = mControladorBase.UrlsSemanticas.ObtenerURLComunidad(UtilIdiomas, BaseURLIdioma, ProyectoVirtual.NombreCorto);
         }
-        [HttpPost]
-		[AdministrationPermissions(Ecosystem = new[] { PermisoEcosistema.AdministrarSolicitudesComunidad })]
-		public IActionResult rechazar_peticion(Guid peticion_id)
+        else
         {
-            ServicioImagenes servicioImagenes = new ServicioImagenes(mLoggingService, mConfigService, mLoggerFactory.CreateLogger<ServicioImagenes>(), mLoggerFactory);
-            servicioImagenes.Url = UrlIntragnossServicios.Replace("https://", "http://");
+            administrarSolicitudesNuevasComunidades.ComunidadUrl = BaseURLIdioma;
+        }
+        return View(administrarSolicitudesNuevasComunidades);
+    }
 
-            GeneralCN generalCN = new GeneralCN(mEntityContext, mLoggingService, mConfigService, mServicesUtilVirtuosoAndReplication, mLoggerFactory.CreateLogger<GeneralCN>(), mLoggerFactory);
+    [HttpPost]
+    [AdministrationPermissions(Ecosystem = new[] { PermisoEcosistema.AdministrarSolicitudesComunidad })]
+    public IActionResult aceptar_peticion(Guid peticion_id)
+    {
+        ServicioImagenes servicioImagenes = new ServicioImagenes(mLoggingService, mConfigService, mLoggerFactory.CreateLogger<ServicioImagenes>(), mLoggerFactory);
+        servicioImagenes.Url = UrlIntragnossServicios.Replace("https://", "http://");
+        Dictionary<string, byte[]> logosProyectos = new Dictionary<string, byte[]>();
+        string ruta = $"proyectos/{peticion_id}";
+        byte[] imagenLogo = servicioImagenes.ObtenerImagen(ruta + "_temp", ".png");
+        logosProyectos.Add(peticion_id.ToString(), imagenLogo);
+        //Obtenemos la peticion del nuevo proy
+        PeticionCN peticionCN = new PeticionCN(mEntityContext, mLoggingService, mConfigService, mServicesUtilVirtuosoAndReplication, mLoggerFactory.CreateLogger<PeticionCN>(), mLoggerFactory);
+        DataWrapperPeticion peticionDW = peticionCN.ObtenerPeticionComunidadesPendientesDeAceptar();
+        PeticionNuevoProyecto peticion = peticionDW.ListaPeticionNuevoProyecto.FirstOrDefault(item => item.PeticionID.Equals(peticion_id));
+
+        if (peticion != null)
+        {
+            Guid organizacionID = ProyectoAD.MetaOrganizacion;
+            Guid idPadre = Guid.Empty;
+            if (peticion.ComunidadPrivadaPadreID.HasValue)
+            {
+                ProyectoCN proyeCN = new ProyectoCN(mEntityContext, mLoggingService, mConfigService, mServicesUtilVirtuosoAndReplication, mLoggerFactory.CreateLogger<ProyectoCN>(), mLoggerFactory);
+                organizacionID = proyeCN.ObtenerProyectoCargaLigeraPorID(peticion.ComunidadPrivadaPadreID.Value).ListaProyecto.First().OrganizacionID;
+                idPadre = peticion.ComunidadPrivadaPadreID.Value;
+            }
+            ControladorProyecto controladorProyecto = new ControladorProyecto(mLoggingService, mEntityContext, mConfigService, mRedisCacheWrapper, mGnossCache, mEntityContextBASE, mVirtuosoAD, mHttpContextAccessor, mServicesUtilVirtuosoAndReplication, mLoggerFactory.CreateLogger<ControladorProyecto>(), mLoggerFactory);
+
+            DataWrapperOrganizacion orgDW = null;
+            DataWrapperProyecto dataWrapperProyecto = null;
+            GestorParametroGeneral paramDS = new GestorParametroGeneral();
+            DataWrapperTesauro tesauroDW = null;
+            DataWrapperDocumentacion dataWrapperDocumentacion = null;
+            DataWrapperUsuario dataWrapperUsuario = null;
+            DataWrapperIdentidad identidadadDW = null;
+
+            Es.Riam.Gnoss.Elementos.ServiciosGenerales.Proyecto proyecto = controladorProyecto.CrearNuevoProyecto(peticion.Nombre, peticion.NombreCorto, peticion.Descripcion, null, peticion.Tipo, 1, peticion.IdiomaDefecto, peticion.Peticion.UsuarioID.Value, peticion.PerfilCreadorID, organizacionID, idPadre, true, true, true, true, false, imagenLogo, out orgDW, out dataWrapperProyecto, out paramDS, out tesauroDW, out dataWrapperDocumentacion, out dataWrapperUsuario, out identidadadDW, true, null, DominioConfigurado, mAvailableServices);
+
+            peticion.Peticion.Estado = (short)EstadoPeticion.Aceptada;
+            peticion.Peticion.FechaProcesado = DateTime.Now;
+            PersonaCN personaCN = new PersonaCN(mEntityContext, mLoggingService, mConfigService, mServicesUtilVirtuosoAndReplication, mLoggerFactory.CreateLogger<PersonaCN>(), mLoggerFactory);
+            List<PersonaIdentidad> listaPersonaIdentidad = personaCN.ObtenerEmaileIdentidadATravesDePerfil(peticion.PerfilCreadorID);
             DataWrapperNotificacion notificacionDW = new DataWrapperNotificacion();
-            GestionNotificaciones gestorNotificaciones = new GestionNotificaciones(notificacionDW, mLoggingService, mEntityContext, mConfigService, mServicesUtilVirtuosoAndReplication, mLoggerFactory.CreateLogger<GestionNotificaciones>(), mLoggerFactory);
-            PeticionCN peticionCN = new PeticionCN(mEntityContext, mLoggingService, mConfigService, mServicesUtilVirtuosoAndReplication, mLoggerFactory.CreateLogger<PeticionCN>(), mLoggerFactory);
-            DataWrapperPeticion peticionDW = peticionCN.ObtenerPeticionComunidadesPendientesDeAceptar();
-            string nombreProy = peticionDW.ListaPeticionNuevoProyecto.FirstOrDefault(item => item.PeticionID.Equals(peticion_id)).Nombre;
-            Guid perfilCreadorID = peticionDW.ListaPeticionNuevoProyecto.FirstOrDefault(item => item.PeticionID.Equals(peticion_id)).PerfilCreadorID;
+            if (listaPersonaIdentidad.Count == 1)
+            {
+                GestionNotificaciones gestorNotificaciones = new GestionNotificaciones(notificacionDW, mLoggingService, mEntityContext, mConfigService, mServicesUtilVirtuosoAndReplication, mLoggerFactory.CreateLogger<GestionNotificaciones>(), mLoggerFactory);
+                string nombre = listaPersonaIdentidad.First().Nombre;
+                Guid personaID = (Guid)listaPersonaIdentidad.First().PersonaID;
+                string correo = listaPersonaIdentidad.First().Email;
+                string enlaceAComunidad = mControladorBase.UrlsSemanticas.ObtenerURLComunidad(UtilIdiomas, BaseURLIdioma, proyecto.NombreCorto);
+                gestorNotificaciones.AgregarNotificacionSolicitudAceptadaNuevaComunidad(nombre, personaID, proyecto.Clave, proyecto.FilaProyecto.OrganizacionID, proyecto.Nombre, correo, enlaceAComunidad, UtilIdiomas.LanguageCode);
+            }
+            mEntityContext.SaveChanges();
+            //Actualizo el modelo base:
+            ControladorPersonas controladorPersonas = new ControladorPersonas(mLoggingService, mEntityContext, mConfigService, mRedisCacheWrapper, mGnossCache, mEntityContextBASE, mVirtuosoAD, mHttpContextAccessor, mServicesUtilVirtuosoAndReplication, mLoggerFactory.CreateLogger<ControladorPersonas>(), mLoggerFactory);
+            controladorPersonas.ActualizarModeloBASE(proyecto.IdentidadCreadoraProyecto, proyecto.Clave, true, true, PrioridadBase.Alta, mAvailableServices);
 
-            PeticionNuevoProyecto peticionNuevoProyecto = peticionDW.ListaPeticionNuevoProyecto.FirstOrDefault(item => item.PeticionID.Equals(peticion_id));
-            peticionDW.ListaPeticionNuevoProyecto.Remove(peticionNuevoProyecto);
-            mEntityContext.EliminarElemento(peticionNuevoProyecto);
-            Peticion fila = peticionDW.ListaPeticion.FirstOrDefault(item => item.PeticionID.Equals(peticion_id));
-            if (fila != null)
+            if (imagenLogo != null)
             {
-                fila.Estado = (short)EstadoPeticion.Rechazada;
-                fila.FechaProcesado = DateTime.Now;
-                PersonaCN personaCN = new PersonaCN(mEntityContext, mLoggingService, mConfigService, mServicesUtilVirtuosoAndReplication, mLoggerFactory.CreateLogger<PersonaCN>(), mLoggerFactory);
-                List<PersonaIdentidad> listaPersonaIdentidad = personaCN.ObtenerEmaileIdentidadATravesDePerfil(perfilCreadorID);
-                if (listaPersonaIdentidad.Count == 1)
-                {
-                    string nombre = listaPersonaIdentidad.First().Nombre;
-                    Guid personaID = listaPersonaIdentidad.First().PersonaID;
-                    string correo = listaPersonaIdentidad.First().Email;
-                    gestorNotificaciones.AgregarNotificacionSolicitudRechazadaNuevaComunidad(nombre, personaID, nombreProy, correo, UtilIdiomas.LanguageCode);
-                }
-                mEntityContext.SaveChanges();
-                String ruta = "proyectos/" + peticion_id;
+                //borramos la imagen temporal y dejamos la definitiva
                 servicioImagenes.BorrarImagen(ruta + "_temp.png");
-                return Ok();
+                servicioImagenes.AgregarImagen(imagenLogo, "proyectos/" + proyecto.Clave.ToString(), ".png");
             }
-            else
+
+            ProyectoCL proyCL = new ProyectoCL(mEntityContext, mLoggingService, mRedisCacheWrapper, mConfigService, mVirtuosoAD, mServicesUtilVirtuosoAndReplication, mLoggerFactory.CreateLogger<ProyectoCL>(), mLoggerFactory);
+            proyCL.InvalidarCacheListaProyectosPerfil(peticion.PerfilCreadorID);
+            string versionDocConfiguracion = string.Empty;
+            string urlDocConfigComunidad = string.Empty;
+            byte[] buffer = null;
+            string xml = string.Empty;
+
+            List<Es.Riam.Gnoss.AD.EntityModel.ParametroAplicacion> busqueda = ParametrosAplicacionDS.Where(parametro => parametro.Parametro.Equals("VersionDocConfigDefectoComunidad")).ToList();
+            if (busqueda.Count > 0)
             {
-                return BadRequest($"No se ha encontrado la petición con el id {peticion_id}");
+                versionDocConfiguracion = busqueda.First().Valor;
+                urlDocConfigComunidad = BaseURLContent + "/Documentacion/Configuracion/ConfiguracionComunidadDefecto.xml?v=" + versionDocConfiguracion;
+                xml = UtilWeb.WebRequest("GET", urlDocConfigComunidad, null);
             }
+
+
+            if (!string.IsNullOrEmpty(xml))
+            {
+                controladorProyecto.ConfigurarComunidadConXML(xml, organizacionID, proyecto.Clave, mAvailableServices);
+
+                //Subimos el fichero al servidor
+                Stopwatch sw = LoggingService.IniciarRelojTelemetria();
+                GestionDocumental gd = new GestionDocumental(mLoggingService, mConfigService, mLoggerFactory.CreateLogger<GestionDocumental>(), mLoggerFactory);
+                gd.Url = UrlServicioWebDocumentacion.Replace("https://", "http://");
+                gd.AdjuntarDocumentoADirectorio(buffer, "Configuracion/" + proyecto.Clave, proyecto.Clave.ToString(), ".xml");
+                gd.AdjuntarDocumentoADirectorio(buffer, "Configuracion/" + proyecto.Clave, proyecto.Clave.ToString() + "_" + DateTime.Now.ToString("yyyyMMdd_HHmmss"), ".xml");
+                mLoggingService.AgregarEntradaDependencia("Subir archivo de configuración por defecto al gestor documental", false, "AceptarSolicitudNuevaComunidad", sw, true);
+            }
+            return Ok();
+        }
+        else
+        {
+            return BadRequest($"No se ha encontrado la petición con el id {peticion_id}");
+        }
+    }
+
+    [HttpPost]
+    [AdministrationPermissions(Ecosystem = new[] { PermisoEcosistema.AdministrarSolicitudesComunidad })]
+    public IActionResult rechazar_peticion(Guid peticion_id)
+    {
+        ServicioImagenes servicioImagenes = new ServicioImagenes(mLoggingService, mConfigService, mLoggerFactory.CreateLogger<ServicioImagenes>(), mLoggerFactory);
+        servicioImagenes.Url = UrlIntragnossServicios.Replace("https://", "http://");
+
+        GeneralCN generalCN = new GeneralCN(mEntityContext, mLoggingService, mConfigService, mServicesUtilVirtuosoAndReplication, mLoggerFactory.CreateLogger<GeneralCN>(), mLoggerFactory);
+        DataWrapperNotificacion notificacionDW = new DataWrapperNotificacion();
+        GestionNotificaciones gestorNotificaciones = new GestionNotificaciones(notificacionDW, mLoggingService, mEntityContext, mConfigService, mServicesUtilVirtuosoAndReplication, mLoggerFactory.CreateLogger<GestionNotificaciones>(), mLoggerFactory);
+        PeticionCN peticionCN = new PeticionCN(mEntityContext, mLoggingService, mConfigService, mServicesUtilVirtuosoAndReplication, mLoggerFactory.CreateLogger<PeticionCN>(), mLoggerFactory);
+        DataWrapperPeticion peticionDW = peticionCN.ObtenerPeticionComunidadesPendientesDeAceptar();
+        string nombreProy = peticionDW.ListaPeticionNuevoProyecto.FirstOrDefault(item => item.PeticionID.Equals(peticion_id)).Nombre;
+        Guid perfilCreadorID = peticionDW.ListaPeticionNuevoProyecto.FirstOrDefault(item => item.PeticionID.Equals(peticion_id)).PerfilCreadorID;
+
+        PeticionNuevoProyecto peticionNuevoProyecto = peticionDW.ListaPeticionNuevoProyecto.FirstOrDefault(item => item.PeticionID.Equals(peticion_id));
+        peticionDW.ListaPeticionNuevoProyecto.Remove(peticionNuevoProyecto);
+        mEntityContext.EliminarElemento(peticionNuevoProyecto);
+        Peticion fila = peticionDW.ListaPeticion.FirstOrDefault(item => item.PeticionID.Equals(peticion_id));
+        if (fila != null)
+        {
+            fila.Estado = (short)EstadoPeticion.Rechazada;
+            fila.FechaProcesado = DateTime.Now;
+            PersonaCN personaCN = new PersonaCN(mEntityContext, mLoggingService, mConfigService, mServicesUtilVirtuosoAndReplication, mLoggerFactory.CreateLogger<PersonaCN>(), mLoggerFactory);
+            List<PersonaIdentidad> listaPersonaIdentidad = personaCN.ObtenerEmaileIdentidadATravesDePerfil(perfilCreadorID);
+            if (listaPersonaIdentidad.Count == 1)
+            {
+                string nombre = listaPersonaIdentidad.First().Nombre;
+                Guid personaID = listaPersonaIdentidad.First().PersonaID;
+                string correo = listaPersonaIdentidad.First().Email;
+                gestorNotificaciones.AgregarNotificacionSolicitudRechazadaNuevaComunidad(nombre, personaID, nombreProy, correo, UtilIdiomas.LanguageCode);
+            }
+            mEntityContext.SaveChanges();
+            String ruta = "proyectos/" + peticion_id;
+            servicioImagenes.BorrarImagen(ruta + "_temp.png");
+            return Ok();
+        }
+        else
+        {
+            return BadRequest($"No se ha encontrado la petición con el id {peticion_id}");
         }
     }
 }

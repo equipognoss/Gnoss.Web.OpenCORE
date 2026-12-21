@@ -25,53 +25,53 @@ using Serilog.Core;
 using System;
 using System.Linq;
 
-namespace Es.Riam.Gnoss.Web.MVC.Controllers
+namespace Es.Riam.Gnoss.Web.MVC.Controllers;
+
+[TypeFilter(typeof(NoTrackingEntityFilter))]
+public class ActividadRecienteController : ControllerBaseWeb
 {
-    [TypeFilter(typeof(NoTrackingEntityFilter))]
-    public class ActividadRecienteController : ControllerBaseWeb
+    private ILogger mlogger;
+    private ILoggerFactory mLoggerFactory;
+
+    public ActividadRecienteController(LoggingService loggingService, ConfigService configService, EntityContext entityContext, RedisCacheWrapper redisCacheWrapper, GnossCache gnossCache, VirtuosoAD virtuosoAD, IHttpContextAccessor httpContextAccessor, ICompositeViewEngine viewEngine, EntityContextBASE entityContextBASE, IWebHostEnvironment env, IUtilServicioIntegracionContinua utilServicioIntegracionContinua, IServicesUtilVirtuosoAndReplication servicesUtilVirtuosoAndReplication, IOAuth oAuth, IHostApplicationLifetime appLifetime, IAvailableServices availableServices, ILogger<ActividadRecienteController> logger, ILoggerFactory loggerFactory)
+        : base(loggingService, configService, entityContext, redisCacheWrapper, gnossCache, virtuosoAD, httpContextAccessor, viewEngine, entityContextBASE, env, utilServicioIntegracionContinua, servicesUtilVirtuosoAndReplication, oAuth, appLifetime, availableServices, logger, loggerFactory)
     {
-        private ILogger mlogger;
-        private ILoggerFactory mLoggerFactory;
-        public ActividadRecienteController(LoggingService loggingService, ConfigService configService, EntityContext entityContext, RedisCacheWrapper redisCacheWrapper, GnossCache gnossCache, VirtuosoAD virtuosoAD, IHttpContextAccessor httpContextAccessor, ICompositeViewEngine viewEngine, EntityContextBASE entityContextBASE, IWebHostEnvironment env, IUtilServicioIntegracionContinua utilServicioIntegracionContinua, IServicesUtilVirtuosoAndReplication servicesUtilVirtuosoAndReplication, IOAuth oAuth, IHostApplicationLifetime appLifetime, IAvailableServices availableServices, ILogger<ActividadRecienteController> logger, ILoggerFactory loggerFactory)
-            : base(loggingService, configService, entityContext, redisCacheWrapper, gnossCache, virtuosoAD, httpContextAccessor, viewEngine, entityContextBASE, env, utilServicioIntegracionContinua, servicesUtilVirtuosoAndReplication, oAuth, appLifetime, availableServices, logger, loggerFactory)
+        mlogger = logger;
+        mLoggerFactory = loggerFactory;
+    }
+
+    public ActionResult Index(int TypeActivity, int NumPeticion, Guid ComponentKey, Guid? ProfileKey)
+    {
+        int numItems = 10;
+        if (ParametroProyecto.ContainsKey("FilasPorPagina"))
         {
-            mlogger = logger;
-            mLoggerFactory = loggerFactory;
+            Int32.TryParse(ParametroProyecto["FilasPorPagina"], out numItems);
+        }
+        else if (ParametrosAplicacionDS.Any(parametro => parametro.Parametro.Equals("FilasPorPagina")))
+        {
+            Int32.TryParse(ParametrosAplicacionDS.Where(parametro => parametro.Parametro.Equals("FilasPorPagina")).First().Valor, out numItems);
         }
 
-        public ActionResult Index(int TypeActivity, int NumPeticion, Guid ComponentKey, Guid? ProfileKey)
+        if (ComponentKey != Guid.Empty)
         {
-            int numItems = 10;
-            if (ParametroProyecto.ContainsKey("FilasPorPagina"))
-            {
-                Int32.TryParse(ParametroProyecto["FilasPorPagina"], out numItems);
-            }
-            else if(ParametrosAplicacionDS.Any(parametro => parametro.Parametro.Equals("FilasPorPagina")))
-            {
-                Int32.TryParse(ParametrosAplicacionDS.Where(parametro => parametro.Parametro.Equals("FilasPorPagina")).First().Valor, out numItems);
-            }
+            CMSCN cmsCN = new CMSCN(mEntityContext, mLoggingService, mConfigService, mServicesUtilVirtuosoAndReplication, mLoggerFactory.CreateLogger<CMSCN>(), mLoggerFactory);
+            GestionCMS gestorCMS = new GestionCMS(cmsCN.ObtenerComponentePorID(ComponentKey, ProyectoSeleccionado.Clave, true), mLoggingService, mEntityContext);
+            cmsCN.Dispose();
 
-            if (ComponentKey != Guid.Empty)
+            if (gestorCMS.ListaComponentes.ContainsKey(ComponentKey) && gestorCMS.ListaComponentes[ComponentKey] is CMSComponenteActividadReciente)
             {
-                CMSCN cmsCN = new CMSCN(mEntityContext, mLoggingService, mConfigService, mServicesUtilVirtuosoAndReplication, mLoggerFactory.CreateLogger<CMSCN>(), mLoggerFactory);
-                GestionCMS gestorCMS = new GestionCMS(cmsCN.ObtenerComponentePorID(ComponentKey, ProyectoSeleccionado.Clave, true), mLoggingService, mEntityContext);
-                cmsCN.Dispose();
-
-                if (gestorCMS.ListaComponentes.ContainsKey(ComponentKey) && gestorCMS.ListaComponentes[ComponentKey] is CMSComponenteActividadReciente)
-                {
-                    CMSComponenteActividadReciente Componente = (CMSComponenteActividadReciente)gestorCMS.ListaComponentes[ComponentKey];
-                    numItems = Componente.NumeroItems;
-                }
+                CMSComponenteActividadReciente Componente = (CMSComponenteActividadReciente)gestorCMS.ListaComponentes[ComponentKey];
+                numItems = Componente.NumeroItems;
             }
-
-            string partialView = "ControlesMVC/_ActividadReciente";
-            if ((TipoActividadReciente)TypeActivity == TipoActividadReciente.PerfilProyecto)
-            {
-                partialView = "ControlesMVC/_ActividadRecientePerfil";
-            }
-
-            ActividadReciente actividadRecienteController = new ActividadReciente(mLoggingService, mEntityContext, mConfigService, mHttpContextAccessor, mRedisCacheWrapper, mVirtuosoAD, mGnossCache, mEntityContextBASE, mViewEngine, mUtilServicioIntegracionContinua, mServicesUtilVirtuosoAndReplication, mEnv, mAvailableServices, mLoggerFactory.CreateLogger<ActividadReciente>(), mLoggerFactory);
-            return PartialView(partialView, actividadRecienteController.ObtenerActividadReciente(NumPeticion, numItems, (TipoActividadReciente)TypeActivity, ProfileKey, false, ComponentKey));
         }
+
+        string partialView = "ControlesMVC/_ActividadReciente";
+        if ((TipoActividadReciente)TypeActivity == TipoActividadReciente.PerfilProyecto)
+        {
+            partialView = "ControlesMVC/_ActividadRecientePerfil";
+        }
+
+        ActividadReciente actividadRecienteController = new ActividadReciente(mLoggingService, mEntityContext, mConfigService, mHttpContextAccessor, mRedisCacheWrapper, mVirtuosoAD, mGnossCache, mEntityContextBASE, mViewEngine, mUtilServicioIntegracionContinua, mServicesUtilVirtuosoAndReplication, mEnv, mAvailableServices, mLoggerFactory.CreateLogger<ActividadReciente>(), mLoggerFactory);
+        return PartialView(partialView, actividadRecienteController.ObtenerActividadReciente(NumPeticion, numItems, (TipoActividadReciente)TypeActivity, ProfileKey, false, ComponentKey));
     }
 }

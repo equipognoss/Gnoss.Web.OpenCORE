@@ -24,32 +24,32 @@ using Microsoft.Extensions.Logging;
 using Serilog.Core;
 using Es.Riam.Gnoss.Web.MVC.Controllers.Administracion;
 
-namespace Gnoss.Web.Open.Controllers
+namespace Gnoss.Web.Open.Controllers;
+
+public class ObjetoNewsletter : ControllerBaseWeb
 {
-    public class ObjetoNewsletter : ControllerBaseWeb
+    private ILogger mlogger;
+    private ILoggerFactory mLoggerFactory;
+
+    public ObjetoNewsletter(LoggingService loggingService, ConfigService configService, EntityContext entityContext, RedisCacheWrapper redisCacheWrapper, GnossCache gnossCache, VirtuosoAD virtuosoAD, IHttpContextAccessor httpContextAccessor, ICompositeViewEngine viewEngine, EntityContextBASE entityContextBASE, IWebHostEnvironment env, IUtilServicioIntegracionContinua utilServicioIntegracionContinua, IServicesUtilVirtuosoAndReplication servicesUtilVirtuosoAndReplication, IOAuth oAuth, IHostApplicationLifetime appLifetime, IAvailableServices availableServices, ILogger<ObjetoNewsletter> logger, ILoggerFactory loggerFactory) : base(loggingService, configService, entityContext, redisCacheWrapper, gnossCache, virtuosoAD, httpContextAccessor, viewEngine, entityContextBASE, env, utilServicioIntegracionContinua, servicesUtilVirtuosoAndReplication, oAuth, appLifetime, availableServices, logger, loggerFactory)
     {
-        private ILogger mlogger;
-        private ILoggerFactory mLoggerFactory;
-        public ObjetoNewsletter(LoggingService loggingService, ConfigService configService, EntityContext entityContext, RedisCacheWrapper redisCacheWrapper, GnossCache gnossCache, VirtuosoAD virtuosoAD, IHttpContextAccessor httpContextAccessor, ICompositeViewEngine viewEngine, EntityContextBASE entityContextBASE, IWebHostEnvironment env, IUtilServicioIntegracionContinua utilServicioIntegracionContinua, IServicesUtilVirtuosoAndReplication servicesUtilVirtuosoAndReplication, IOAuth oAuth, IHostApplicationLifetime appLifetime,IAvailableServices availableServices, ILogger<ObjetoNewsletter> logger, ILoggerFactory loggerFactory) : base(loggingService, configService, entityContext, redisCacheWrapper, gnossCache, virtuosoAD, httpContextAccessor, viewEngine, entityContextBASE, env, utilServicioIntegracionContinua, servicesUtilVirtuosoAndReplication, oAuth, appLifetime, availableServices, logger,loggerFactory)
+        mlogger = logger;
+        mLoggerFactory = loggerFactory;
+    }
+
+    public ActionResult Index(string docID, string temp)
+    {
+        DocumentacionCN docCN = new DocumentacionCN(mEntityContext, mLoggingService, mConfigService, mServicesUtilVirtuosoAndReplication, mLoggerFactory.CreateLogger<DocumentacionCN>(), mLoggerFactory);
+        string data = "";
+        if (temp == "true")
         {
-            mlogger = logger;
-            mLoggerFactory = loggerFactory;
+            data = docCN.ObtenerDocumentoNewsletterPorDocumentoID(new Guid(docID)).ListaDocumentoNewsLetter.FirstOrDefault().NewsletterTemporal;
+        }
+        else
+        {
+            data = docCN.ObtenerDocumentoNewsletterPorDocumentoID(new Guid(docID)).ListaDocumentoNewsLetter.FirstOrDefault().Newsletter;
         }
 
-        public ActionResult Index(string docID, string temp)
-        {
-            DocumentacionCN docCN = new DocumentacionCN(mEntityContext, mLoggingService, mConfigService, mServicesUtilVirtuosoAndReplication, mLoggerFactory.CreateLogger<DocumentacionCN>(), mLoggerFactory);
-            string data = "";
-            if (temp == "true")
-            {
-                data = docCN.ObtenerDocumentoNewsletterPorDocumentoID(new Guid(docID)).ListaDocumentoNewsLetter.FirstOrDefault().NewsletterTemporal;
-            }
-            else
-            {
-                data = docCN.ObtenerDocumentoNewsletterPorDocumentoID(new Guid(docID)).ListaDocumentoNewsLetter.FirstOrDefault().Newsletter;
-            }
-
-            return PartialView("Index", data);
-        }
+        return PartialView("Index", data);
     }
 }

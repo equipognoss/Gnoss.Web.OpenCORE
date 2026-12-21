@@ -25,76 +25,76 @@ using Serilog.Core;
 using System;
 using System.Linq;
 
-namespace Es.Riam.Gnoss.Web.MVC.Controllers
+namespace Es.Riam.Gnoss.Web.MVC.Controllers;
+
+public class AdministrarNewsletterController : ControllerBaseWeb
 {
-    public class AdministrarNewsletterController : ControllerBaseWeb
+    private ILogger mlogger;
+    private ILoggerFactory mLoggerFactory;
+
+    public AdministrarNewsletterController(LoggingService loggingService, ConfigService configService, EntityContext entityContext, RedisCacheWrapper redisCacheWrapper, GnossCache gnossCache, VirtuosoAD virtuosoAD, IHttpContextAccessor httpContextAccessor, ICompositeViewEngine viewEngine, EntityContextBASE entityContextBASE, IWebHostEnvironment env, IUtilServicioIntegracionContinua utilServicioIntegracionContinua, IServicesUtilVirtuosoAndReplication servicesUtilVirtuosoAndReplication, IOAuth oAuth, IHostApplicationLifetime appLifetime, IAvailableServices availableServices, ILogger<AdministrarNewsletterController> logger, ILoggerFactory loggerFactory)
+        : base(loggingService, configService, entityContext, redisCacheWrapper, gnossCache, virtuosoAD, httpContextAccessor, viewEngine, entityContextBASE, env, utilServicioIntegracionContinua, servicesUtilVirtuosoAndReplication, oAuth, appLifetime, availableServices, logger, loggerFactory)
     {
-        private ILogger mlogger;
-        private ILoggerFactory mLoggerFactory;
-        public AdministrarNewsletterController(LoggingService loggingService, ConfigService configService, EntityContext entityContext, RedisCacheWrapper redisCacheWrapper, GnossCache gnossCache, VirtuosoAD virtuosoAD, IHttpContextAccessor httpContextAccessor, ICompositeViewEngine viewEngine, EntityContextBASE entityContextBASE, IWebHostEnvironment env, IUtilServicioIntegracionContinua utilServicioIntegracionContinua, IServicesUtilVirtuosoAndReplication servicesUtilVirtuosoAndReplication, IOAuth oAuth, IHostApplicationLifetime appLifetime, IAvailableServices availableServices, ILogger<AdministrarNewsletterController> logger, ILoggerFactory loggerFactory)
-            : base(loggingService, configService, entityContext, redisCacheWrapper, gnossCache, virtuosoAD, httpContextAccessor, viewEngine, entityContextBASE, env,utilServicioIntegracionContinua, servicesUtilVirtuosoAndReplication, oAuth, appLifetime, availableServices,logger,loggerFactory)
+        mlogger = logger;
+        mLoggerFactory = loggerFactory;
+    }
+
+    public ActionResult Index()
+    {
+        if (mControladorBase.UsuarioActual.EsIdentidadInvitada)
         {
-            mlogger = logger;
-            mLoggerFactory = loggerFactory;
+            return new RedirectResult(mControladorBase.UrlsSemanticas.ObtenerURLComunidad(UtilIdiomas, BaseURLIdioma, ProyectoSeleccionado.NombreCorto));
         }
 
-        public ActionResult Index()
+        return View(IdentidadActual.FilaIdentidad.RecibirNewsLetter);
+    }
+
+    [HttpPost]
+    public ActionResult GuardarCambios(bool RecibirNewsletter)
+    {
+        if (mControladorBase.UsuarioActual.EsIdentidadInvitada)
         {
-            if (mControladorBase.UsuarioActual.EsIdentidadInvitada)
-            {
-                return new RedirectResult(mControladorBase.UrlsSemanticas.ObtenerURLComunidad(UtilIdiomas, BaseURLIdioma, ProyectoSeleccionado.NombreCorto));
-            }
-            
-            return View(IdentidadActual.FilaIdentidad.RecibirNewsLetter);
+            return new RedirectResult(mControladorBase.UrlsSemanticas.ObtenerURLComunidad(UtilIdiomas, BaseURLIdioma, ProyectoSeleccionado.NombreCorto));
         }
-
-        [HttpPost]
-        public ActionResult GuardarCambios(bool RecibirNewsletter)
+        bool error = false;
+        try
         {
-            if (mControladorBase.UsuarioActual.EsIdentidadInvitada)
-            {
-                return new RedirectResult(mControladorBase.UrlsSemanticas.ObtenerURLComunidad(UtilIdiomas, BaseURLIdioma, ProyectoSeleccionado.NombreCorto));
-            }
-            bool error = false;
-            try
-            {
-                IdentidadCN identidadCN = new IdentidadCN(mEntityContext, mLoggingService, mConfigService, mServicesUtilVirtuosoAndReplication, mLoggerFactory.CreateLogger<IdentidadCN>(), mLoggerFactory);
-                Identidad identidad = mEntityContext.Identidad.FirstOrDefault(ident => ident.IdentidadID.Equals(IdentidadActual.Clave));
+            IdentidadCN identidadCN = new IdentidadCN(mEntityContext, mLoggingService, mConfigService, mServicesUtilVirtuosoAndReplication, mLoggerFactory.CreateLogger<IdentidadCN>(), mLoggerFactory);
+            Identidad identidad = mEntityContext.Identidad.FirstOrDefault(ident => ident.IdentidadID.Equals(IdentidadActual.Clave));
 
-                if(identidad != null)
+            if (identidad != null)
+            {
+                if (RecibirNewsletter)
                 {
-                    if (RecibirNewsletter)
-                    {
-                        identidad.RecibirNewsLetter = true;
-                    }
-                    else
-                    {
-                        identidad.RecibirNewsLetter = false;
-                    }
-                    mEntityContext.SaveChanges();
-                    identidadCN.Dispose();
-
-                    IdentidadCL identidadCL = new IdentidadCL(mEntityContext, mLoggingService, mRedisCacheWrapper, mConfigService, mServicesUtilVirtuosoAndReplication, mLoggerFactory.CreateLogger<IdentidadCL>(), mLoggerFactory);
-                    identidadCL.EliminarCacheGestorIdentidad(IdentidadActual.Clave, IdentidadActual.PersonaID.Value);
-                    identidadCL.Dispose();
-                    IdentidadActual = null;
-
-                    ControladorIdentidades.AccionEnServicioExternoProyecto(TipoAccionExterna.Edicion, IdentidadActual.Persona, ProyectoSeleccionado.Clave, IdentidadActual.Clave, "", "", null, null);
+                    identidad.RecibirNewsLetter = true;
                 }
-            }
-            catch (Exception)
-            {
-                error = true;
-            }
+                else
+                {
+                    identidad.RecibirNewsLetter = false;
+                }
+                mEntityContext.SaveChanges();
+                identidadCN.Dispose();
 
-            if (error)
-            {
-                return GnossResultERROR(UtilIdiomas.GetText("COMMON", "CAMBIOSINCORRECTOS"));
+                IdentidadCL identidadCL = new IdentidadCL(mEntityContext, mLoggingService, mRedisCacheWrapper, mConfigService, mServicesUtilVirtuosoAndReplication, mLoggerFactory.CreateLogger<IdentidadCL>(), mLoggerFactory);
+                identidadCL.EliminarCacheGestorIdentidad(IdentidadActual.Clave, IdentidadActual.PersonaID.Value);
+                identidadCL.Dispose();
+                IdentidadActual = null;
+
+                ControladorIdentidades.AccionEnServicioExternoProyecto(TipoAccionExterna.Edicion, IdentidadActual.Persona, ProyectoSeleccionado.Clave, IdentidadActual.Clave, "", "", null, null);
             }
-            else
-            {
-                return GnossResultOK(UtilIdiomas.GetText("COMMON", "CAMBIOSCORRECTOS"));
-            } 
+        }
+        catch (Exception)
+        {
+            error = true;
+        }
+
+        if (error)
+        {
+            return GnossResultERROR(UtilIdiomas.GetText("COMMON", "CAMBIOSINCORRECTOS"));
+        }
+        else
+        {
+            return GnossResultOK(UtilIdiomas.GetText("COMMON", "CAMBIOSCORRECTOS"));
         }
     }
 }

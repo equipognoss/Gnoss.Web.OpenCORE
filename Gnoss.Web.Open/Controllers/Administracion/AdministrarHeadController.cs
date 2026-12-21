@@ -17,28 +17,28 @@ using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using Serilog.Core;
 
-namespace Es.Riam.Gnoss.Web.MVC.Controllers.Administracion
-{
-    public class AdministrarHeadController : ControllerAdministrationWeb
-	{
-        private ILogger mlogger;
-        private ILoggerFactory mLoggerFactory;
-        public AdministrarHeadController(LoggingService loggingService, ConfigService configService, EntityContext entityContext, RedisCacheWrapper redisCacheWrapper, GnossCache gnossCache, VirtuosoAD virtuosoAD, IHttpContextAccessor httpContextAccessor, ICompositeViewEngine viewEngine, EntityContextBASE entityContextBASE, IWebHostEnvironment env, IUtilServicioIntegracionContinua utilServicioIntegracionContinua, IServicesUtilVirtuosoAndReplication servicesUtilVirtuosoAndReplication, IOAuth oAuth, IHostApplicationLifetime appLifetime, IAvailableServices availableServices, ILogger<AdministrarHeadController> logger, ILoggerFactory loggerFactory)
-            : base(loggingService, configService, entityContext, redisCacheWrapper, gnossCache, virtuosoAD, httpContextAccessor, viewEngine, entityContextBASE, env, utilServicioIntegracionContinua, servicesUtilVirtuosoAndReplication, oAuth, appLifetime, availableServices, logger, loggerFactory)
-        {
-            mlogger = logger;
-            mLoggerFactory = loggerFactory;
-        }
+namespace Es.Riam.Gnoss.Web.MVC.Controllers.Administracion;
 
-        /// <summary>
-        /// Método para devolver la vista de HojasDeEstiloPersonalizadas por si hiciera falta ser insertada o embebida en alguna vista.
-        /// Ej: Devolver el contenido de HojasDeEstiloPersonalizadas para ser embebida en los ckEditor de tipo Componentes CMS para mostrar realmente la personalización o Front de la comunidad y el resultado final de los componetes CMS creados.
-        /// </summary>
-        /// <returns></returns>
-        [HttpPost]        
-        public ActionResult GetHojaDeEstilosPersonalizado()
-        {
-            return PartialView("../Shared/Head/_HojasDeEstiloPersonalizado");          
-        }
+public class AdministrarHeadController : ControllerAdministrationWeb
+{
+    private ILogger mlogger;
+    private ILoggerFactory mLoggerFactory;
+
+    public AdministrarHeadController(LoggingService loggingService, ConfigService configService, EntityContext entityContext, RedisCacheWrapper redisCacheWrapper, GnossCache gnossCache, VirtuosoAD virtuosoAD, IHttpContextAccessor httpContextAccessor, ICompositeViewEngine viewEngine, EntityContextBASE entityContextBASE, IWebHostEnvironment env, IUtilServicioIntegracionContinua utilServicioIntegracionContinua, IServicesUtilVirtuosoAndReplication servicesUtilVirtuosoAndReplication, IOAuth oAuth, IHostApplicationLifetime appLifetime, IAvailableServices availableServices, ILogger<AdministrarHeadController> logger, ILoggerFactory loggerFactory)
+        : base(loggingService, configService, entityContext, redisCacheWrapper, gnossCache, virtuosoAD, httpContextAccessor, viewEngine, entityContextBASE, env, utilServicioIntegracionContinua, servicesUtilVirtuosoAndReplication, oAuth, appLifetime, availableServices, logger, loggerFactory)
+    {
+        mlogger = logger;
+        mLoggerFactory = loggerFactory;
     }
-} 
+
+    /// <summary>
+    /// Método para devolver la vista de HojasDeEstiloPersonalizadas por si hiciera falta ser insertada o embebida en alguna vista.
+    /// Ej: Devolver el contenido de HojasDeEstiloPersonalizadas para ser embebida en los ckEditor de tipo Componentes CMS para mostrar realmente la personalización o Front de la comunidad y el resultado final de los componetes CMS creados.
+    /// </summary>
+    /// <returns></returns>
+    [HttpPost]
+    public ActionResult GetHojaDeEstilosPersonalizado()
+    {
+        return PartialView("../Shared/Head/_HojasDeEstiloPersonalizado");
+    }
+}

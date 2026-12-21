@@ -41,311 +41,311 @@ using System.Linq;
 using System.Runtime.Serialization.Formatters.Binary;
 using System.Web;
 
-namespace Es.Riam.Gnoss.Web.MVC.Controllers
+namespace Es.Riam.Gnoss.Web.MVC.Controllers;
+
+[TypeFilter(typeof(NoTrackingEntityFilter))]
+public class ErrorController : ControllerBaseWeb
 {
-    [TypeFilter(typeof(NoTrackingEntityFilter))]
-    public class ErrorController : ControllerBaseWeb
+    //private RouteConfig mRouteConfig;
+    private ILogger mlogger;
+    private ILoggerFactory mLoggerFactory;
+
+    public ErrorController(LoggingService loggingService, ConfigService configService, EntityContext entityContext, RedisCacheWrapper redisCacheWrapper, GnossCache gnossCache, VirtuosoAD virtuosoAD, IHttpContextAccessor httpContextAccessor, ICompositeViewEngine viewEngine, EntityContextBASE entityContextBASE, IWebHostEnvironment env, IUtilServicioIntegracionContinua utilServicioIntegracionContinua, IServicesUtilVirtuosoAndReplication servicesUtilVirtuosoAndReplication, IOAuth oAuth, IHostApplicationLifetime appLifetime, IAvailableServices availableServices, ILogger<ErrorController> logger, ILoggerFactory loggerFactory)
+         : base(loggingService, configService, entityContext, redisCacheWrapper, gnossCache, virtuosoAD, httpContextAccessor, viewEngine, entityContextBASE, env, utilServicioIntegracionContinua, servicesUtilVirtuosoAndReplication, oAuth, appLifetime, availableServices, logger, loggerFactory)
     {
-        //private RouteConfig mRouteConfig;
-        private ILogger mlogger;
-        private ILoggerFactory mLoggerFactory;
-        public ErrorController(LoggingService loggingService, ConfigService configService, EntityContext entityContext, RedisCacheWrapper redisCacheWrapper, GnossCache gnossCache, VirtuosoAD virtuosoAD, IHttpContextAccessor httpContextAccessor, ICompositeViewEngine viewEngine, EntityContextBASE entityContextBASE, IWebHostEnvironment env, IUtilServicioIntegracionContinua utilServicioIntegracionContinua, IServicesUtilVirtuosoAndReplication servicesUtilVirtuosoAndReplication, IOAuth oAuth, IHostApplicationLifetime appLifetime, IAvailableServices availableServices, ILogger<ErrorController> logger, ILoggerFactory loggerFactory)
-             : base(loggingService, configService, entityContext, redisCacheWrapper, gnossCache, virtuosoAD, httpContextAccessor, viewEngine, entityContextBASE, env,utilServicioIntegracionContinua, servicesUtilVirtuosoAndReplication, oAuth, appLifetime, availableServices,logger,loggerFactory)
-        {
-            //mRouteConfig = routeConfig;
-            mlogger = logger;
-            mLoggerFactory = loggerFactory;
-        }
+        //mRouteConfig = routeConfig;
+        mlogger = logger;
+        mLoggerFactory = loggerFactory;
+    }
 
-        public override void OnActionExecuting(ActionExecutingContext filterContext)
+    public override void OnActionExecuting(ActionExecutingContext filterContext)
+    {
+        #region Cargamos el proyecto seleccionado
+        ParametroAplicacionCN paramCN = new ParametroAplicacionCN(mEntityContext, mLoggingService, mConfigService, mServicesUtilVirtuosoAndReplication, mLoggerFactory.CreateLogger<ParametroAplicacionCN>(), mLoggerFactory);
+        Guid? idProyecto = mConfigService.ObtenerProyectoConexion();
+        if (idProyecto == null || idProyecto.Equals(Guid.Empty))
         {
-            #region Cargamos el proyecto seleccionado
-            ParametroAplicacionCN paramCN = new ParametroAplicacionCN(mEntityContext, mLoggingService, mConfigService, mServicesUtilVirtuosoAndReplication, mLoggerFactory.CreateLogger<ParametroAplicacionCN>(), mLoggerFactory);
-            Guid? idProyecto = mConfigService.ObtenerProyectoConexion();
-            if (idProyecto == null || idProyecto.Equals(Guid.Empty))
+            string valor = paramCN.ObtenerParametroAplicacion(ProyectoSeleccionado.UrlPropia(IdiomaUsuario));
+
+            if (!string.IsNullOrEmpty(valor))
             {
-                string valor = paramCN.ObtenerParametroAplicacion(ProyectoSeleccionado.UrlPropia(IdiomaUsuario));
+                idProyecto = new Guid(valor);
+            }
+        }
+        if (idProyecto.HasValue && (RequestParams("proyectoID") == null || RequestParams("proyID") == null))
+        {
+            base.ProyectoSeleccionadoError404 = idProyecto.Value;
+        }
+        if (HttpContext.Request.Path.ToString().Contains("error?errorCode=404&404;"))
+        {
+            string[] argsUrl404 = new Uri(HttpContext.Request.Path).OriginalString.ToString().Split(new string[] { "error?errorCode=404&404;" }, StringSplitOptions.RemoveEmptyEntries);
 
-                if (!string.IsNullOrEmpty(valor))
+            string UrlOriginal = argsUrl404[1];
+
+            UtilIdiomas = ObtenerIdiomaUrl(UrlOriginal);
+
+            string nompreCortoProy = "";
+            string urlCom = $"/{UtilIdiomas.GetText("URLSEM", "COMUNIDAD")}/";
+            if (UrlOriginal.Contains(urlCom))
+            {
+                nompreCortoProy = UrlOriginal.Substring(UrlOriginal.IndexOf(urlCom) + urlCom.Length);
+                nompreCortoProy = nompreCortoProy.Trim('/');
+                if (nompreCortoProy.IndexOf('/') > 0)
                 {
-                    idProyecto = new Guid(valor);
+                    nompreCortoProy = nompreCortoProy.Substring(0, nompreCortoProy.IndexOf('/'));
                 }
             }
-            if (idProyecto.HasValue && (RequestParams("proyectoID") == null || RequestParams("proyID") == null))
+            //TODO Javier -> mover el RouterConfig  un middleware
+            //else if (!string.IsNullOrEmpty(mRouteConfig.NombreProyectoSinNombreCorto))
+            //{
+            //    nompreCortoProy = mRouteConfig.NombreProyectoSinNombreCorto;
+            //}
+
+            if (!string.IsNullOrEmpty(nompreCortoProy))
             {
-                base.ProyectoSeleccionadoError404 = idProyecto.Value;
+                ProyectoCL proyectoCL = new ProyectoCL(mEntityContext, mLoggingService, mRedisCacheWrapper, mConfigService, mVirtuosoAD, mServicesUtilVirtuosoAndReplication, mLoggerFactory.CreateLogger<ProyectoCL>(), mLoggerFactory);
+                base.ProyectoSeleccionadoError404 = proyectoCL.ObtenerProyectoIDPorNombreCorto(nompreCortoProy);
+                UtilIdiomas = null;
+                proyectoCL.Dispose();
             }
-            if (HttpContext.Request.Path.ToString().Contains("error?errorCode=404&404;"))
+        }
+        #endregion
+
+        base.OnActionExecuting(filterContext);
+    }
+
+
+    public ActionResult Index()
+    {
+        string statusCode = RequestParams("errorCode");
+        switch (statusCode)
+        {
+            case "500":
+                Error500ViewModel error500Model = new Error500ViewModel();
+                error500Model.ShowError = mConfigService.ObtenerShow500Error();
+                return View("Error500", error500Model);
+            case "404":
+                return View("Error404", Error404(this, false));
+            case "410":
+                return View("Error404", Error404(this, true));
+        }
+        return View("Error404", Error404(this, false));
+    }
+
+    public Error404ViewModel Error404(ControllerBaseWeb pControlador, bool pPermanente)
+    {
+        string tituloInt = pControlador.UtilIdiomas.GetText("404", "TITULO");
+
+        #region StatusCode
+        ParametroAplicacionCN paramCN = new ParametroAplicacionCN(mEntityContext, mLoggingService, mConfigService, mServicesUtilVirtuosoAndReplication, mLoggerFactory.CreateLogger<ParametroAplicacionCN>(), mLoggerFactory);
+        Guid? idProyecto = mConfigService.ObtenerProyectoConexion();
+        if (idProyecto == null || idProyecto.Equals(Guid.Empty))
+        {
+            string valor = paramCN.ObtenerParametroAplicacion(ProyectoSeleccionado.UrlPropia(IdiomaUsuario));
+
+            if (!string.IsNullOrEmpty(valor))
             {
-                string[] argsUrl404 = new Uri(HttpContext.Request.Path).OriginalString.ToString().Split(new string[] { "error?errorCode=404&404;" }, StringSplitOptions.RemoveEmptyEntries);
+                idProyecto = new Guid(valor);
+            }
+        }
+        if ((idProyecto.HasValue && (pControlador.RequestParams("proyectoID") == null)) || pControlador.Request.Headers.ContainsKey("gone"))
+        {
+            pControlador.Response.StatusCode = 200;
+            //pControlador.Response.Status = "200 OK";
+        }
+        else if (pControlador.Request.Headers.ContainsKey("statuscode"))
+        {
+            int statusCode = 0;
+            string status = string.Empty;
 
-                string UrlOriginal = argsUrl404[1];
+            switch (pControlador.Request.Headers["statuscode"])
+            {
+                case "200":
+                    statusCode = 200;
+                    status = "200 OK";
+                    break;
+                case "403":
+                    statusCode = 403;
+                    status = "403 Forbidden";
+                    //tituloPagina = UtilIdiomas.GetText("404", "TITULOPAGINARECURSOPRIVADO");
+                    tituloInt = pControlador.UtilIdiomas.GetText("404", "TITULORECURSOPRIVADO");
 
-                UtilIdiomas = ObtenerIdiomaUrl(UrlOriginal);                
-
-                string nompreCortoProy = "";
-                string urlCom=$"/{UtilIdiomas.GetText("URLSEM", "COMUNIDAD")}/";
-                if (UrlOriginal.Contains(urlCom))
-                {
-                    nompreCortoProy = UrlOriginal.Substring(UrlOriginal.IndexOf(urlCom)+urlCom.Length);
-                    nompreCortoProy = nompreCortoProy.Trim('/');
-                    if (nompreCortoProy.IndexOf('/') > 0)
+                    if (pControlador.EsEcosistemaSinMetaProyecto)
                     {
-                        nompreCortoProy = nompreCortoProy.Substring(0, nompreCortoProy.IndexOf('/'));
+                        // ICM-3 - NO mostrar el título de Página no encontrada cuando sea una página 403.
+                        tituloInt = pControlador.UtilIdiomas.GetText("404", "TITULOPAGINARECURSOPRIVADO");
                     }
-                }
-                //TODO Javier -> mover el RouterConfig  un middleware
-                //else if (!string.IsNullOrEmpty(mRouteConfig.NombreProyectoSinNombreCorto))
-                //{
-                //    nompreCortoProy = mRouteConfig.NombreProyectoSinNombreCorto;
-                //}
-
-                if (!string.IsNullOrEmpty(nompreCortoProy))
-                {
-                    ProyectoCL proyectoCL = new ProyectoCL(mEntityContext, mLoggingService, mRedisCacheWrapper, mConfigService, mVirtuosoAD, mServicesUtilVirtuosoAndReplication, mLoggerFactory.CreateLogger<ProyectoCL>(), mLoggerFactory);
-                    base.ProyectoSeleccionadoError404 = proyectoCL.ObtenerProyectoIDPorNombreCorto(nompreCortoProy);
-                    UtilIdiomas = null;
-                    proyectoCL.Dispose();
-                }
+                    break;
+                default:
+                    statusCode = 200;
+                    status = "200 OK";
+                    break;
             }
-            #endregion
-            
-            base.OnActionExecuting(filterContext);           
+
+            pControlador.Response.StatusCode = statusCode;
+            //pControlador.Response.Status = status;
         }
-
-
-        public ActionResult Index()
+        else
         {
-            string statusCode = RequestParams("errorCode");
-            switch (statusCode)
-            {
-                case "500":
-                    Error500ViewModel error500Model = new Error500ViewModel();
-                    error500Model.ShowError = mConfigService.ObtenerShow500Error();
-                    return View("Error500", error500Model);
-                case "404":
-                    return  View("Error404", Error404(this, false));
-                case "410":
-                    return View("Error404", Error404(this, true));
-            }
-            return View("Error404", Error404(this, false));
+            pControlador.Response.StatusCode = 200;
+            //pControlador.Response.Status = "200 OK";
         }
+        #endregion
 
-        public Error404ViewModel Error404(ControllerBaseWeb pControlador, bool pPermanente)
+        pControlador.AsignarMetaRobots("NOINDEX, NOFOLLOW");
+
+        Error404ViewModel modeloError404 = new Error404ViewModel();
+        modeloError404.Tittle = tituloInt;
+        modeloError404.Error = MensajeError(pControlador);
+        modeloError404.ResourcesList = new List<ResourceModel>();
+
+        #region Comprobamos si hay que mostrar recursos relacionados
+        string[] delimiter = { "/" };
+        //string[] trozos = new Uri(pControlador.Request.Path).ToString().Split(delimiter, StringSplitOptions.RemoveEmptyEntries);
+        string[] trozos = pControlador.Request.Path.ToString().Split(delimiter, StringSplitOptions.RemoveEmptyEntries);
+
+        Guid docID;
+        string tempDocID = trozos[trozos.Length - 1];
+
+        if (tempDocID.Contains("?"))
         {
-            string tituloInt = pControlador.UtilIdiomas.GetText("404", "TITULO");
+            tempDocID = tempDocID.Substring(0, tempDocID.IndexOf("?"));
+        }
+        //Si es un ID, se trata de la url de recurso:
+        if (Guid.TryParse(tempDocID, out docID))
+        {
+            DocumentacionCN docCN = new DocumentacionCN(mEntityContext, mLoggingService, mConfigService, mServicesUtilVirtuosoAndReplication, mLoggerFactory.CreateLogger<DocumentacionCN>(), mLoggerFactory);
+            DataWrapperDocumentacion dataWrapperDocumentacion = new DataWrapperDocumentacion();
+            docCN.ObtenerDocumentoPorIDCargarTotal(docID, dataWrapperDocumentacion, true, false, null);
 
-            #region StatusCode
-            ParametroAplicacionCN paramCN = new ParametroAplicacionCN(mEntityContext, mLoggingService, mConfigService, mServicesUtilVirtuosoAndReplication, mLoggerFactory.CreateLogger<ParametroAplicacionCN>(), mLoggerFactory);
-            Guid? idProyecto = mConfigService.ObtenerProyectoConexion();
-            if (idProyecto == null || idProyecto.Equals(Guid.Empty))
+            if (dataWrapperDocumentacion.ListaDocumento.Count > 0)
             {
-                string valor = paramCN.ObtenerParametroAplicacion(ProyectoSeleccionado.UrlPropia(IdiomaUsuario));
+                //Si el recurso existió
+                AD.EntityModel.Models.Documentacion.Documento filaDocumento = dataWrapperDocumentacion.ListaDocumento.Where(doc => doc.DocumentoID.Equals(docID)).ToList().FirstOrDefault();
+                List<AD.EntityModel.Models.Documentacion.DocumentoWebAgCatTesauro> filaDocumentoWebAgCatTesauro = dataWrapperDocumentacion.ListaDocumentoWebAgCatTesauro.Where(doc => doc.DocumentoID.Equals(docID)).ToList();
 
-                if (!string.IsNullOrEmpty(valor))
+                string[] delimiterComma = { "," };
+                string[] tags = filaDocumento.Tags.Split(delimiterComma, StringSplitOptions.RemoveEmptyEntries);
+
+                List<Guid> cats = new List<Guid>();
+                foreach (AD.EntityModel.Models.Documentacion.DocumentoWebAgCatTesauro docWebAgCatTesauro in filaDocumentoWebAgCatTesauro)
                 {
-                    idProyecto = new Guid(valor);
+                    cats.Add(docWebAgCatTesauro.CategoriaTesauroID);
                 }
-            }
-            if ((idProyecto.HasValue && (pControlador.RequestParams("proyectoID") == null)) || pControlador.Request.Headers.ContainsKey("gone"))
-            {
-                pControlador.Response.StatusCode = 200;
-                //pControlador.Response.Status = "200 OK";
-            }
-            else if (pControlador.Request.Headers.ContainsKey("statuscode"))
-            {
-                int statusCode = 0;
-                string status = string.Empty;
-
-                switch (pControlador.Request.Headers["statuscode"])
-                {
-                    case "200":
-                        statusCode = 200;
-                        status = "200 OK";
-                        break;
-                    case "403":
-                        statusCode = 403;
-                        status = "403 Forbidden";
-                        //tituloPagina = UtilIdiomas.GetText("404", "TITULOPAGINARECURSOPRIVADO");
-                        tituloInt = pControlador.UtilIdiomas.GetText("404", "TITULORECURSOPRIVADO");
-
-                        if (pControlador.EsEcosistemaSinMetaProyecto)
-                        {
-                            // ICM-3 - NO mostrar el título de Página no encontrada cuando sea una página 403.
-                            tituloInt = pControlador.UtilIdiomas.GetText("404", "TITULOPAGINARECURSOPRIVADO");
-                        }
-                        break;
-                    default:
-                        statusCode = 200;
-                        status = "200 OK";
-                        break;
-                }
-
-                pControlador.Response.StatusCode = statusCode;
-                //pControlador.Response.Status = status;
+                modeloError404.ResourcesList = CargarRecursosRelacionados(pControlador, tags, cats.ToArray());
             }
             else
             {
-                pControlador.Response.StatusCode = 200;
-                //pControlador.Response.Status = "200 OK";
+                //Si el recurso no existe con ese GUID
+                string titulo = trozos[trozos.Length - 2];
+                string[] delimiterGuion = { "-" };
+                string[] trozosTitulo = titulo.Split(delimiterGuion, StringSplitOptions.RemoveEmptyEntries);
+                List<Guid> listaVacia = new List<Guid>();
+                modeloError404.ResourcesList = CargarRecursosRelacionados(pControlador, trozosTitulo, listaVacia.ToArray());
             }
-            #endregion
-
-            pControlador.AsignarMetaRobots("NOINDEX, NOFOLLOW");
-
-            Error404ViewModel modeloError404 = new Error404ViewModel();
-            modeloError404.Tittle = tituloInt;
-            modeloError404.Error = MensajeError(pControlador);
-            modeloError404.ResourcesList = new List<ResourceModel>();
-
-            #region Comprobamos si hay que mostrar recursos relacionados
-            string[] delimiter = { "/" };
-            //string[] trozos = new Uri(pControlador.Request.Path).ToString().Split(delimiter, StringSplitOptions.RemoveEmptyEntries);
-            string[] trozos = pControlador.Request.Path.ToString().Split(delimiter, StringSplitOptions.RemoveEmptyEntries);
-
-            Guid docID;
-            string tempDocID = trozos[trozos.Length - 1];
-
-            if (tempDocID.Contains("?"))
-            {
-                tempDocID = tempDocID.Substring(0, tempDocID.IndexOf("?"));
-            }
-            //Si es un ID, se trata de la url de recurso:
-            if (Guid.TryParse(tempDocID, out docID))
-            {
-                DocumentacionCN docCN = new DocumentacionCN(mEntityContext, mLoggingService, mConfigService, mServicesUtilVirtuosoAndReplication, mLoggerFactory.CreateLogger<DocumentacionCN>(), mLoggerFactory);
-                DataWrapperDocumentacion dataWrapperDocumentacion = new DataWrapperDocumentacion();
-                docCN.ObtenerDocumentoPorIDCargarTotal(docID, dataWrapperDocumentacion, true, false, null);
-
-                if (dataWrapperDocumentacion.ListaDocumento.Count > 0)
-                {
-                    //Si el recurso existió
-                    AD.EntityModel.Models.Documentacion.Documento filaDocumento = dataWrapperDocumentacion.ListaDocumento.Where(doc => doc.DocumentoID.Equals(docID)).ToList().FirstOrDefault();
-                    List<AD.EntityModel.Models.Documentacion.DocumentoWebAgCatTesauro> filaDocumentoWebAgCatTesauro = dataWrapperDocumentacion.ListaDocumentoWebAgCatTesauro.Where(doc => doc.DocumentoID.Equals(docID)).ToList();
-
-                    string[] delimiterComma = { "," };
-                    string[] tags = filaDocumento.Tags.Split(delimiterComma, StringSplitOptions.RemoveEmptyEntries);
-
-                    List<Guid> cats = new List<Guid>();
-                    foreach (AD.EntityModel.Models.Documentacion.DocumentoWebAgCatTesauro docWebAgCatTesauro in filaDocumentoWebAgCatTesauro)
-                    {
-                        cats.Add(docWebAgCatTesauro.CategoriaTesauroID);
-                    }
-                    modeloError404.ResourcesList = CargarRecursosRelacionados(pControlador, tags, cats.ToArray());
-                }
-                else
-                {
-                    //Si el recurso no existe con ese GUID
-                    string titulo = trozos[trozos.Length - 2];
-                    string[] delimiterGuion = { "-" };
-                    string[] trozosTitulo = titulo.Split(delimiterGuion, StringSplitOptions.RemoveEmptyEntries);
-                    List<Guid> listaVacia = new List<Guid>();
-                    modeloError404.ResourcesList = CargarRecursosRelacionados(pControlador, trozosTitulo, listaVacia.ToArray());
-                }
-            }
-            #endregion
-
-            return modeloError404;
         }
-
-        private ActionResult Error500()
-        {
-            return new EmptyResult();
-        }
-
-        #region Métodos auxiliares
-
-        private UtilIdiomas ObtenerIdiomaUrl(string pRequestUrl)
-        {
-            string[] delimiter = { "/" };
-            string[] trozos = pRequestUrl.Split(delimiter, StringSplitOptions.RemoveEmptyEntries);
-
-            if (trozos.Length >= 2 && UtilCadenas.RegexPrefijoIdioma.IsMatch(trozos[2]))
-            {
-                IdiomaUsuario = trozos[2];
-            }
-
-            return UtilIdiomas;
-        }
-
-        /// <summary>
-        /// Comprueba la URL a la que intentaba acceder el usuario para personalizar el mensaje que se le da al usuario
-        /// </summary>
-        private static string MensajeError(ControllerBaseWeb pControlador)
-        {           
-            string emailSugerencias = "";
-            List<Es.Riam.Gnoss.AD.EntityModel.ParametroAplicacion> busqueda = pControlador.ParametrosAplicacionDS.Where(parametro => parametro.Parametro.Equals("CorreoSugerencias")).ToList();
-            //if (((DataRow[])pControlador.ParametrosAplicacionDS.ParametroAplicacion.Select("Parametro = 'CorreoSugerencias'")).Length > 0)
-            if (busqueda.Count > 0)
-            {
-                // emailSugerencias = "mailto:" + pControlador.ParametrosAplicacionDS.ParametroAplicacion.Select("Parametro = 'CorreoSugerencias'")[0][1].ToString();
-                emailSugerencias = "mailto:" + busqueda.First().Valor;
-            }
-            string mensaje = pControlador.UtilIdiomas.GetText("404", "ERRORGENERICO", pControlador.UtilIdiomas.GetText("404", "ERRORPORDEFECTO"), emailSugerencias);
-
-            if (pControlador.Request.Headers.ContainsKey("statuscode") && pControlador.Request.Headers["statuscode"] == "403")
-            {
-                mensaje = pControlador.UtilIdiomas.GetText("404", "RECURSOPRIVADO");
-            }
-
-            return mensaje;
-        }
-
-        /// <summary>
-        /// Monta la lista de las últimas preguntas planteadas
-        /// </summary>
-        private List<ResourceModel> CargarRecursosRelacionados(ControllerBaseWeb pControlador, string[] pTags, Guid[] pCats)
-        {
-            if (pControlador.EsEcosistemaSinMetaProyecto && pControlador.Request.Headers.ContainsKey("statuscode") && pControlador.Request.Headers["statuscode"] != "403")
-            {
-                Stopwatch sw = null;
-                try
-                {
-                    string tags = "";
-                    if (pTags.Length > 0)
-                    {
-                        foreach (string tag in pTags)
-                        {
-                            tags += "\"" + UtilCadenas.PasarAUtf8(tag.Replace("\"", "'").Replace("\r\n", " ").Replace("\n", " ").Replace("\r", " ")) + "\",";
-                        }
-                        tags = tags.Substring(0, tags.Length - 1);
-                    }
-
-                    string categorias = "";
-                    if (pCats.Length > 0)
-                    {
-                        foreach (Guid categoriaID in pCats)
-                        {
-                            categorias += "gnoss:" + categoriaID.ToString().ToUpper() + ",";
-                        }
-                        categorias = categorias.Substring(0, categorias.Length - 1);
-                    }
-
-                    string filtroContextoSelect = "(1* count(?o1) )";
-                    string filtroContextoWhere = " {?s ?p ?o1 filter (?p in (sioc_t:Tag)   and ?o1  in (" + tags + ")) } UNION {?s ?p ?o1 filter (?p in (skos:ConceptID)   and ?o1  in (" + categorias + ")) } ";
-                    string FiltrosOrden = "null";
-                    string filtroContexto = System.Net.WebUtility.UrlEncode("Recursos relacionados|||" + filtroContextoSelect + "|||" + filtroContextoWhere + "|||" + FiltrosOrden);
-
-                    CargadorResultados cargadorResultados = new CargadorResultados();
-                    cargadorResultados.Url = mConfigService.ObtenerUrlServicioResultados();
-                    Guid identidadActualID = UsuarioAD.Invitado;
-                    bool esUsuarioInvitado = false;
-
-                    sw = LoggingService.IniciarRelojTelemetria();
-                    var resultado = cargadorResultados.CargarResultadosContexto(pControlador.ProyectoSeleccionado.Clave, "pagina=1", false, pControlador.UtilIdiomas.LanguageCode, TipoBusqueda.BusquedaAvanzada, 5, pControlador.ProyectoSeleccionado.Clave.ToString(), "", filtroContexto, pControlador.EsBot, false, "", "", "", false, "", identidadActualID, esUsuarioInvitado);
-                    mLoggingService.AgregarEntradaDependencia("Llamar al servicio de resultados (pagina de error)", false, "CargarRecursosRelacionados", sw, true);
-
-                    return resultado;
-                }
-                catch (Exception)
-                {
-                    mLoggingService.AgregarEntradaDependencia("Error al llamar al servicio de resultados (pagina de error)", false, "CargarRecursosRelacionados", sw, false);
-                }
-            }
-            return null;
-        }
-
         #endregion
 
+        return modeloError404;
     }
+
+    private ActionResult Error500()
+    {
+        return new EmptyResult();
+    }
+
+    #region Métodos auxiliares
+
+    private UtilIdiomas ObtenerIdiomaUrl(string pRequestUrl)
+    {
+        string[] delimiter = { "/" };
+        string[] trozos = pRequestUrl.Split(delimiter, StringSplitOptions.RemoveEmptyEntries);
+
+        if (trozos.Length >= 2 && UtilCadenas.RegexPrefijoIdioma.IsMatch(trozos[2]))
+        {
+            IdiomaUsuario = trozos[2];
+        }
+
+        return UtilIdiomas;
+    }
+
+    /// <summary>
+    /// Comprueba la URL a la que intentaba acceder el usuario para personalizar el mensaje que se le da al usuario
+    /// </summary>
+    private static string MensajeError(ControllerBaseWeb pControlador)
+    {
+        string emailSugerencias = "";
+        List<Es.Riam.Gnoss.AD.EntityModel.ParametroAplicacion> busqueda = pControlador.ParametrosAplicacionDS.Where(parametro => parametro.Parametro.Equals("CorreoSugerencias")).ToList();
+        //if (((DataRow[])pControlador.ParametrosAplicacionDS.ParametroAplicacion.Select("Parametro = 'CorreoSugerencias'")).Length > 0)
+        if (busqueda.Count > 0)
+        {
+            // emailSugerencias = "mailto:" + pControlador.ParametrosAplicacionDS.ParametroAplicacion.Select("Parametro = 'CorreoSugerencias'")[0][1].ToString();
+            emailSugerencias = "mailto:" + busqueda.First().Valor;
+        }
+        string mensaje = pControlador.UtilIdiomas.GetText("404", "ERRORGENERICO", pControlador.UtilIdiomas.GetText("404", "ERRORPORDEFECTO"), emailSugerencias);
+
+        if (pControlador.Request.Headers.ContainsKey("statuscode") && pControlador.Request.Headers["statuscode"] == "403")
+        {
+            mensaje = pControlador.UtilIdiomas.GetText("404", "RECURSOPRIVADO");
+        }
+
+        return mensaje;
+    }
+
+    /// <summary>
+    /// Monta la lista de las últimas preguntas planteadas
+    /// </summary>
+    private List<ResourceModel> CargarRecursosRelacionados(ControllerBaseWeb pControlador, string[] pTags, Guid[] pCats)
+    {
+        if (pControlador.EsEcosistemaSinMetaProyecto && pControlador.Request.Headers.ContainsKey("statuscode") && pControlador.Request.Headers["statuscode"] != "403")
+        {
+            Stopwatch sw = null;
+            try
+            {
+                string tags = "";
+                if (pTags.Length > 0)
+                {
+                    foreach (string tag in pTags)
+                    {
+                        tags += "\"" + UtilCadenas.PasarAUtf8(tag.Replace("\"", "'").Replace("\r\n", " ").Replace("\n", " ").Replace("\r", " ")) + "\",";
+                    }
+                    tags = tags.Substring(0, tags.Length - 1);
+                }
+
+                string categorias = "";
+                if (pCats.Length > 0)
+                {
+                    foreach (Guid categoriaID in pCats)
+                    {
+                        categorias += "gnoss:" + categoriaID.ToString().ToUpper() + ",";
+                    }
+                    categorias = categorias.Substring(0, categorias.Length - 1);
+                }
+
+                string filtroContextoSelect = "(1* count(?o1) )";
+                string filtroContextoWhere = " {?s ?p ?o1 filter (?p in (sioc_t:Tag)   and ?o1  in (" + tags + ")) } UNION {?s ?p ?o1 filter (?p in (skos:ConceptID)   and ?o1  in (" + categorias + ")) } ";
+                string FiltrosOrden = "null";
+                string filtroContexto = System.Net.WebUtility.UrlEncode("Recursos relacionados|||" + filtroContextoSelect + "|||" + filtroContextoWhere + "|||" + FiltrosOrden);
+
+                CargadorResultados cargadorResultados = new CargadorResultados();
+                cargadorResultados.Url = mConfigService.ObtenerUrlServicioResultados();
+                Guid identidadActualID = UsuarioAD.Invitado;
+                bool esUsuarioInvitado = false;
+
+                sw = LoggingService.IniciarRelojTelemetria();
+                var resultado = cargadorResultados.CargarResultadosContexto(pControlador.ProyectoSeleccionado.Clave, "pagina=1", false, pControlador.UtilIdiomas.LanguageCode, TipoBusqueda.BusquedaAvanzada, 5, pControlador.ProyectoSeleccionado.Clave.ToString(), "", filtroContexto, pControlador.EsBot, false, "", "", "", false, "", identidadActualID, esUsuarioInvitado);
+                mLoggingService.AgregarEntradaDependencia("Llamar al servicio de resultados (pagina de error)", false, "CargarRecursosRelacionados", sw, true);
+
+                return resultado;
+            }
+            catch (Exception)
+            {
+                mLoggingService.AgregarEntradaDependencia("Error al llamar al servicio de resultados (pagina de error)", false, "CargarRecursosRelacionados", sw, false);
+            }
+        }
+        return null;
+    }
+
+    #endregion
+
 }
